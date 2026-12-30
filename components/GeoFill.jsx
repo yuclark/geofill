@@ -13,8 +13,9 @@ import Onboarding from './Onboarding'
 
 const TOUR_KEY='geofill:onboarded'
 
-export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relief.webp'}={}){
-  const [pair,setPair]=useState(initial)
+export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relief.webp',initialPair}={}){
+  const fallback=initialPair||initial
+  const [pair,setPair]=useState(fallback)
   const {ids,target,metric}=pair
   const [mode,setMode]=useState('map')
   const [dialog,show]=useState(null)
@@ -60,7 +61,7 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
     const motion=()=>setReduced(query.matches)
     motion();query.addEventListener('change',motion)
     let active=true
-    setPair(decodePair(window.location.search))
+    if(window.location.search)setPair(decodePair(window.location.search))
     loadAtlas(bundledAtlas).then(data=>{
       if(!active)return
       setAtlas(data)
@@ -198,7 +199,10 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
         title="Show comparison panel" aria-label="Show comparison panel" onClick={()=>setPanelOpen(true)}>
         <Flag id={ids[0]}/><ArrowRightLeft size={14}/><Flag id={target}/><strong>{formatted}</strong><PanelLeftOpen size={16}/>
       </button>
-      {mode==='map'&&<button className="credit" onClick={()=>show('help')}>Natural Earth · Map info</button>}
+      {mode==='map'&&<div className="credit-bar">
+        <a className="credit" href="/compare">Popular comparisons</a>
+        <button className="credit" onClick={()=>show('help')}>Natural Earth · Map info</button>
+      </div>}
     </div>
     {dialog&&<Dialogs {...{dialog,show,pair,result,refresh,startTour}} close={()=>show(null)}/>}
     {tour&&<Onboarding onClose={closeTour}/>}
