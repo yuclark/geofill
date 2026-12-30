@@ -1,50 +1,66 @@
 'use client'
 
 import {useEffect, useMemo, useRef, useState} from 'react'
-import {Plus,Minus,Scan,Globe2,ArrowRight,PlusCircle,Search,X,MapPin} from 'lucide-react'
+import {Plus,Minus,Scan,Globe2,ArrowRight,PlusCircle,Search,X,MapPin,Layers,Blend,Check} from 'lucide-react'
 import {cameraFor,clampY,drawAtlas,drawSelection,locate,makeWorld,minScale,nearestX,screen,wrapX} from '../lib/cartography'
 import {route} from '../lib/route'
 import {area,clamp} from '../lib/engine'
 import {byId} from '../lib/areas'
 import {search} from '../lib/selection'
 import flags from '../lib/flags'
+import {createOverlay,drawOverlay,hitOverlay,overlayBounds,placeOverlay} from '../lib/overlay'
+import Overlay from './Overlay'
+import './atlas-tools.css'
 
 const TINY_PICKS=['VA','MC','SG','MV','SM','MT','LI','LU'].map(id=>byId[id]).filter(Boolean)
 
-function cameraBounds(w,h){
+function cameraBounds(w,h,{cinematic,sheetHeight}){
+  if(cinematic)return [0,0]
+  if(sheetHeight!=null&&w<=740)return [0,clamp(sheetHeight,0,h-100)]
   const panel=document.querySelector('.panel:not(.is-hidden)')
   if(!panel)return [0,0]
   if(w<=740&&(!matchMedia('(max-height:480px) and (orientation:landscape)').matches||panel.classList.contains('mini')))return [0,Math.min(panel.offsetHeight+16,h*.65)]
   return [panel.offsetWidth+32,0]
 }
 
-export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric,reduced,onPick,viewKey,panelOpen=true}){
+export default function Atlas({atlas,reliefUrl,satelliteUrl='/satellite.webp',ids,target,progress,result,metric,reduced,onPick,viewKey,panelOpen=true,dark=false,cinematic=false,sheetHeight}){
   const surface=useRef(null), controls=useRef(null), searchRef=useRef(null)
   const [tip,setTip]=useState(null)
   const [picked,setPicked]=useState(null)
   const [query,setQuery]=useState('')
   const [searchOpen,setSearchOpen]=useState(false)
   const [activeIndex,setActiveIndex]=useState(0)
+  const [style,setStyle]=useState('terrain')
+  const [showFlags,setShowFlags]=useState(true)
+  const [stylesOpen,setStylesOpen]=useState(false)
+  const [satelliteState,setSatelliteState]=useState('idle')
+  const [overlayOn,setOverlayOn]=useState(false)
+  const overlayActive=Boolean(overlayOn&&ids[0]&&target&&!cinematic)
+  const stylesRef=useRef(null),overlayButton=useRef(null)
   const live=useRef({})
   const selected=[...ids,target].filter(Boolean).join(',')
   const population=result.metric==='population'
   const measure=country=>{
-    const value=country[population?'population':metric]
+    const value=result.valueFor?result.valueFor(country.id):country[population?'population':metric]
+    if(result.format)return result.format(value)
     if(value==null)return 'Unavailable'
-    return result.format?.(value)??(population?value.toLocaleString('en-US')+' people':area(value))
+    return population?value.toLocaleString('en-US')+' people':area(value)
   }
   const matches=useMemo(()=>query.trim()?search(query).slice(0,8):TINY_PICKS,[query])
   useEffect(()=>{setActiveIndex(0)},[query])
   useEffect(()=>{
-    if(!searchOpen)return
-    const onDown=e=>{if(searchRef.current&&!searchRef.current.contains(e.target))setSearchOpen(false)}
+    if(!searchOpen&&!stylesOpen)return
+    const onDown=e=>{
+      if(!searchRef.current?.contains(e.target))setSearchOpen(false)
+      if(!stylesRef.current?.contains(e.target))setStylesOpen(false)
+    }
     document.addEventListener('pointerdown',onDown)
     return ()=>document.removeEventListener('pointerdown',onDown)
-  },[searchOpen])
+  },[searchOpen,stylesOpen])
   useEffect(()=>{
-    live.current={progress,result,ids,target,reduced,pickedId:picked?.id||null}
+    live.current={progress,result,ids,target,reduced,pickedId:picked?.id||null,dark,cinematic,sheetHeight,style,showFlags}
     controls.current?.request()
-  },[progress,result,ids,target,reduced,picked])
+  },[progress,result,ids,target,reduced,picked,dark,cinematic,sheetHeight,style,showFlags])
   useEffect(()=>{
     const canvas=surface.current
     const ctx=canvas.getContext('2d')
@@ -53,12 +69,44 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
     const world=makeWorld(atlas)
     const items=Object.fromEntries(world.map(item=>[item.id,item]))
     const relief=new Image()
-    let reliefSurface=null
+    let reliefSurface=null,satellite=null,overlay=null
+    const flagImages=new Map()
     let cam,move,w,h,dpr,frame=0,dirty=true,hover,gesture,disposed=false,last=0,lastTap=null
     const pointers=new Map()
     const names=[canvas.parentElement.querySelector('.origin-tag'),canvas.parentElement.querySelector('.target-tag')]
     const motion=()=>live.current.reduced
     const request=()=>{if(!frame&&!disposed)frame=requestAnimationFrame(draw)}
+    const invalidate=()=>{dirty=true;request()}
+    const reserved=()=>cameraBounds(w,h,live.current)
+    function flagFor(id){
+      if(!flags[id])return
+      let img=flagImages.get(id)
+      if(!img){
+        img=new Image()
+        img.onload=invalidate
+        flagImages.set(id,img)
+        img.src=flags[id]
+      }
+      return img.complete&&img.naturalWidth?img:null
+    }
+    function updateStyle(){
+      if(live.current.style==='satellite'&&!satellite){
+        satellite=new Image()
+        satellite.decoding='async'
+        setSatelliteState('loading')
+        satellite.onload=()=>{
+          if(disposed)return
+          setSatelliteState('ready');invalidate()
+        }
+        satellite.onerror=()=>{
+          if(disposed)return
+          satellite=null;setSatelliteState('failed')
+          if(live.current.style==='satellite')setStyle('terrain')
+        }
+        satellite.src=satelliteUrl
+      }
+      invalidate()
+    }
     relief.onload=()=>{
       if(Math.min(innerWidth,innerHeight)<=820){
         const scaled=document.createElement('canvas')
@@ -73,7 +121,15 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
     relief.src=reliefUrl
     const fit=all=>{
       const {ids,target}=live.current
-      return cameraFor(world,all?[]:[...ids,target].filter(Boolean),w,h,...cameraBounds(w,h))
+      const [left,bottom]=reserved()
+      if(overlay&&!all){
+        const pair=[items[target],{id:ids[0],focus:overlayBounds(overlay)}]
+        const top=Math.min(80,Math.max(0,h-bottom-120))
+        const next=cameraFor(pair,[ids[0],target],w,h-top,left,bottom)
+        next.y=clampY(next.y-top/(2*next.k),next.k,h,bottom)
+        return next
+      }
+      return cameraFor(world,all?[]:[...ids,target].filter(Boolean),w,h,left,bottom)
     }
     const resize=()=>{
       w=canvas.clientWidth;h=canvas.clientHeight;dpr=Math.min(devicePixelRatio||1,w<=740?1.5:2)
@@ -86,11 +142,11 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
       dirty=true;setTip(null);setPicked(null);hover=null;request()
     }
     function keepY(y,k){
-      const [,bottom]=cameraBounds(w,h)
+      const [,bottom]=reserved()
       return clampY(y,k,h,bottom)
     }
     function zoom(factor,x=w/2,y=h/2){
-      const [,bottom]=cameraBounds(w,h)
+      const [,bottom]=reserved()
       const k=clamp(cam.k*factor,minScale(h,bottom),4800)
       return {x:wrapX(cam.x+(x-w/2)*(1/cam.k-1/k)),y:keepY(cam.y+(y-h/2)*(1/cam.k-1/k),k),k}
     }
@@ -99,10 +155,11 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
       if(!el)return
       if(!item){el.style.visibility='hidden';return}
       const b=item.focus
-      const [left]=cameraBounds(w,h)
+      const [left,bottom]=reserved()
       const worldX=nearestX(item.center[0],cam.x+left/(2*cam.k))
       const [x,y]=screen(cam,w,h,[worldX,top?b.y:b.y+b.h])
-      const visible=x>0&&x<w&&y>-5&&y<h+5
+      const topEdge=top?y-8-el.offsetHeight:y+8
+      const visible=x>left&&x<w&&topEdge>=0&&topEdge+el.offsetHeight<=h-bottom
       el.style.visibility=visible?'visible':'hidden'
       el.style.left=clamp(x,el.offsetWidth/2+6,w-el.offsetWidth/2-6)+'px'
       el.style.top=(top?y-8:y+8)+'px'
@@ -111,7 +168,7 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
     function draw(now){
       frame=0
       if(!w||!h||disposed)return
-      const {ids,target,result,progress}=live.current
+      const {ids,target,result,progress,style,dark,showFlags}=live.current
       if(move){
         const {from,to,start}=move
         const p=motion()?1:1-(1-clamp((now-start)/560))**3
@@ -123,7 +180,8 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
       if(dirty){
         const bg=base.getContext('2d')
         bg.setTransform(dpr,0,0,dpr,0,0)
-        drawAtlas(bg,world,cam,w,h,[...ids,target].filter(Boolean),reliefSurface)
+        drawAtlas(bg,world,cam,w,h,overlay?[target]:[...ids,target].filter(Boolean),reliefSurface,
+          {style,dark,satellite:satellite?.complete&&satellite.naturalWidth?satellite:null,flagFor:showFlags?flagFor:null})
         const first=ids[0]?items[ids[0]]:null, dest=target?items[target]:null
         const above=first&&dest?first.center[1]<dest.center[1]:true
         placeTag(names[0],first,above);placeTag(names[1],dest,!above)
@@ -132,15 +190,19 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
       ctx.setTransform(dpr,0,0,dpr,0,0)
       ctx.drawImage(base,0,0,w,h)
       const time=motion()?0:now/1000
-      drawSelection(ctx,world,cam,w,h,{ids,target,result,progress,hover:hover||live.current.pickedId,time})
-      if(ids.length===1&&target&&items[ids[0]]&&items[target])route(ctx,cam,w,h,items[ids[0]],items[target],progress,time)
+      if(overlay){
+        drawOverlay(ctx,overlay,cam,w,h,items[target])
+      }else{
+        drawSelection(ctx,world,cam,w,h,{ids,target,result,progress,hover:hover||live.current.pickedId,time,style})
+        if(ids.length===1&&target&&items[ids[0]]&&items[target])route(ctx,cam,w,h,items[ids[0]],items[target],progress,time)
+      }
       last=now
       if(move)request()
     }
     const ripple=setInterval(()=>{
-      if(motion()||document.visibilityState!=='visible'||gesture)return
-      const {ids,target}=live.current
-      const hasAnimated=ids.length>0||Boolean(target)||(cam&&cam.k>=4&&cam.k<=32)
+      if(motion()||document.visibilityState!=='visible'||gesture||overlay)return
+      const {ids,target,style}=live.current
+      const hasAnimated=ids.length>0||Boolean(target)||(style==='terrain'&&cam&&cam.k>=4&&cam.k<=32)
       if(!hasAnimated)return
       const gap=w<=740?88:42
       if(performance.now()-last>gap)request()
@@ -155,7 +217,8 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
       if(e.button!==0)return
       canvas.setPointerCapture(e.pointerId)
       pointers.set(e.pointerId,{x:e.offsetX,y:e.offsetY})
-      gesture={x:e.offsetX,y:e.offsetY,cam,moved:pointers.size>1}
+      const grab=pointers.size===1&&overlay&&hitOverlay(hit,overlay,cam,w,h,e.offsetX,e.offsetY)
+      gesture={x:e.offsetX,y:e.offsetY,cam,moved:pointers.size>1,grab:grab?overlay:null}
       move=null;hover=null;setTip(null);setPicked(null)
     }
     function drag(e){
@@ -170,10 +233,18 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
           const dx=x-gesture.x,dy=y-gesture.y
           if(Math.hypot(dx,dy)>4)gesture.moved=true
           if(!gesture.moved)return
+          if(gesture.grab&&overlay){
+            overlay=placeOverlay(overlay,gesture.grab.x+dx/cam.k,gesture.grab.y+dy/cam.k)
+            request();return
+          }
           cam={...cam,x:wrapX(gesture.cam.x-dx/cam.k),y:keepY(gesture.cam.y-dy/cam.k,cam.k)}
         }
         dirty=true;request()
       }else if(e.pointerType!=='touch'){
+        if(overlay||live.current.cinematic){
+          canvas.style.cursor=overlay&&hitOverlay(hit,overlay,cam,w,h,x,y)?'move':'grab'
+          return
+        }
         hover=find(x,y)
         canvas.style.cursor=hover?'pointer':'grab'
         setTip(hover?{id:hover,x,y}:null)
@@ -181,11 +252,11 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
       }
     }
     function pickBox(sx,sy){
-      const [left,bottom]=cameraBounds(w,h)
+      const [left,bottom]=reserved()
       const mobile=w<=740
       const boxW=mobile?Math.min(272,w-20):258
       const px=mobile?clamp(sx-boxW/2,10,w-boxW-10):clamp(sx,Math.min(w-boxW-9,left+12),w-boxW-9)
-      const minY=mobile?62:8
+      const minY=mobile?62:76
       const maxY=Math.max(minY,h-bottom-134)
       return {x:px,y:clamp(sy-60,minY,maxY)}
     }
@@ -196,8 +267,12 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
         gesture={...pointers.values().next().value,cam,moved:true}
         return
       }
-      if(!gesture?.moved&&e.type==='pointerup'){
+      if(!gesture?.moved&&e.type==='pointerup'&&!live.current.cinematic){
         const x=e.offsetX,y=e.offsetY
+        if(overlay){
+          overlay=placeOverlay(overlay,cam.x+(x-w/2)/cam.k,cam.y+(y-h/2)/cam.k)
+          gesture=null;request();return
+        }
         if(e.pointerType==='touch'){
           const now=performance.now()
           if(lastTap&&now-lastTap.time<300&&Math.hypot(x-lastTap.x,y-lastTap.y)<28){
@@ -216,17 +291,33 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
     function leave(){setTip(null);hover=null;request()}
     const listeners={wheel,pointerdown:down,pointermove:drag,pointerup:up,pointercancel:up,pointerleave:leave}
     for(const [event,fn] of Object.entries(listeners))canvas.addEventListener(event,fn,{passive:false})
-    controls.current={request,focus:()=>fly(fit(false)),world:()=>fly(fit(true)),zoom:n=>fly(zoom(n)),findCountry:id=>{
+    controls.current={request,updateStyle,
+      resetOverlay:active=>{
+        const {ids,target}=live.current
+        overlay=active?createOverlay(items[ids[0]],items[target]):null
+        gesture=null;pointers.clear()
+        fly(fit(false))
+      },
+      rotate:angle=>{if(overlay){overlay.angle=angle;request()}},
+      nudge:(dx,dy)=>{
+        if(!overlay)return
+        overlay=placeOverlay(overlay,overlay.x+dx/cam.k,overlay.y+dy/cam.k)
+        request()
+      },
+      focus:()=>fly(fit(false)),world:()=>fly(fit(true)),zoom:n=>{
+        const [left,bottom]=reserved()
+        fly(zoom(n,(w+left)/2,(h-bottom)/2))
+      },findCountry:id=>{
       const item=items[id]
       if(!item||!w||!h)return
-      const [left,bottom]=cameraBounds(w,h)
+      const [left,bottom]=reserved()
       const next=cameraFor(world,[id],w,h,left,bottom)
       fly(next)
       const [sx,sy]=screen(next,w,h,[nearestX(item.center[0],next.x),item.center[1]])
       setPicked({id,...pickBox(sx+18,sy)})
     },clamp:()=>{
       if(!cam||!h)return
-      const [,bottom]=cameraBounds(w,h)
+      const [,bottom]=reserved()
       const k=Math.max(cam.k,minScale(h,bottom))
       const y=clampY(cam.y,k,h,bottom)
       if(k!==cam.k||y!==cam.y){cam={...cam,y,k};dirty=true;request()}
@@ -238,9 +329,29 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
       clearInterval(ripple);cancelAnimationFrame(frame)
       for(const [event,fn] of Object.entries(listeners))canvas.removeEventListener(event,fn)
     }
-  },[atlas,reliefUrl])
-  useEffect(()=>{controls.current?.focus()},[selected,viewKey,result.ratio>1])
-  useEffect(()=>{controls.current?.clamp?.()},[panelOpen])
+  },[atlas,reliefUrl,satelliteUrl])
+  useEffect(()=>{controls.current?.updateStyle()},[atlas,reliefUrl,satelliteUrl,style,dark,showFlags])
+  useEffect(()=>{
+    controls.current?.resetOverlay(overlayActive)
+    if(!ids.length||!target)setOverlayOn(false)
+    if(overlayActive)surface.current?.focus({preventScroll:true})
+    setStylesOpen(false);setSearchOpen(false)
+  },[atlas,reliefUrl,satelliteUrl,selected,overlayActive,cinematic])
+  useEffect(()=>{controls.current?.focus()},[viewKey,result.ratio>1,sheetHeight])
+  useEffect(()=>{controls.current?.clamp()},[panelOpen])
+  function closeOverlay(){
+    setOverlayOn(false)
+    requestAnimationFrame(()=>overlayButton.current?.focus({preventScroll:true}))
+  }
+  function moveOverlay(e){
+    if(!overlayActive)return
+    const step=e.shiftKey?20:4
+    const delta={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowDown:[0,step],ArrowUp:[0,-step]}[e.key]
+    if(delta){
+      e.preventDefault();e.stopPropagation()
+      controls.current.nudge(...delta)
+    }
+  }
   function jumpTo(id){
     setSearchOpen(false)
     setQuery('')
@@ -254,15 +365,24 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
     setPicked(null)
     document.activeElement?.blur?.()
   }
-  return <section className="atlas" aria-label="Interactive map">
-    <canvas ref={surface} aria-label="Drag to pan, scroll to zoom, or select countries from the panel."/>
+  return <section className={'atlas'+(dark?' atlas-dark':'')+(cinematic?' atlas-cinematic':'')+(overlayActive?' atlas-overlay':'')}
+    style={{'--sheet-space':(sheetHeight??0)+'px'}} aria-label="Interactive map"
+    onKeyDown={e=>{
+      if(e.key!=='Escape')return
+      if(overlayActive)closeOverlay()
+      if(stylesOpen){setStylesOpen(false);stylesRef.current?.querySelector('button')?.focus()}
+    }}>
+    <canvas ref={surface} tabIndex={overlayActive?0:undefined} onKeyDown={moveOverlay}
+      aria-label={overlayActive?'Move '+byId[ids[0]].name+' with arrow keys. Hold Shift for larger steps. Escape closes the overlay.':'Drag to pan, scroll to zoom, or select countries from the panel.'}/>
     {[[ids[0],'origin-tag'],[target,'target-tag']].map(([id,role])=>
-      <div key={role} className={'tag '+role}>{id&&byId[id]&&<><img src={flags[id]} alt=""/>{byId[id].name}</>}</div>)}
+      <div key={role} className={'tag '+role}>{id&&byId[id]&&<><img src={flags[id]} alt=""/><span>{byId[id].name}
+        {population&&<small>{measure(byId[id])}</small>}</span></>}</div>)}
+    <div className="atlas-toolbar">
     <div ref={searchRef} className={'map-search'+(searchOpen?' open':'')}>
       <label className="map-search-box paper">
         <Search size={16}/>
         <input type="search" value={query} placeholder="Find any country on map…" aria-label="Find a country on the map"
-          onFocus={()=>setSearchOpen(true)}
+          onFocus={()=>{setStylesOpen(false);setSearchOpen(true)}}
           onChange={e=>{setQuery(e.target.value);setSearchOpen(true)}}
           onKeyDown={e=>{
             if(e.key==='Escape'){setSearchOpen(false);e.currentTarget.blur()}
@@ -287,6 +407,28 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
         </div>):<div className="map-search-empty">No matching countries</div>}
       </div>}
     </div>
+    <div ref={stylesRef} className="atlas-styles">
+      <button type="button" className="atlas-action paper" aria-label="Map styles" title="Map styles"
+        aria-expanded={stylesOpen} onClick={()=>{setStylesOpen(!stylesOpen);setSearchOpen(false);setPicked(null)}}><Layers size={19}/></button>
+      {stylesOpen&&<div className="atlas-options paper" role="group" aria-label="Map styles">
+        {['terrain','minimal','satellite'].map(name=>
+          <button type="button" key={name} aria-pressed={style===name} onClick={()=>{
+            setStyle(name);setStylesOpen(false);stylesRef.current.querySelector('button').focus()
+          }}>
+            <i className={'atlas-swatch '+name}/>{name}{style===name&&<Check size={16}/>}
+          </button>)}
+        <label><input type="checkbox" checked={showFlags} onChange={e=>setShowFlags(e.target.checked)}/>Flags on zoom</label>
+      </div>}
+    </div>
+    <button ref={overlayButton} type="button" className="atlas-action atlas-true paper" aria-label="True size overlay"
+      disabled={!target||!ids[0]} title={target&&ids[0]?'True size overlay · Drag the first source over the destination':'Select a source and destination first'}
+      onClick={()=>{setOverlayOn(true);setPicked(null);setTip(null)}}><Blend size={19}/><span>True size</span></button>
+    </div>
+    {overlayActive&&<Overlay key={selected} source={byId[ids[0]]} target={byId[target]} controls={controls} onClose={closeOverlay}/>}
+    {style==='satellite'&&<div className="atlas-source" role="status">
+      {satelliteState==='ready'?<a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-map/" target="_blank" rel="noreferrer">NASA Earth Observatory · Blue Marble</a>:'Loading satellite…'}
+    </div>}
+    {style!=='satellite'&&satelliteState==='failed'&&<button className="atlas-source" onClick={()=>setSatelliteState('idle')}>Satellite unavailable · Dismiss</button>}
     <div className="map-tools">
       <div><button title="Zoom in" onClick={()=>controls.current.zoom(1.6)}><Plus/></button>
         <button title="Zoom out" onClick={()=>controls.current.zoom(.625)}><Minus/></button></div>
