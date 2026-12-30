@@ -9,7 +9,7 @@ import {initial,decodePair,pick} from '../lib/selection'
 import {makeComparison,suggestions,surprise} from '../lib/comparison'
 import {useLibrary,Mix,Suggestions} from './Explorer'
 import useSheet from './useSheet'
-import usePlaybackEffects from './usePlaybackEffects'
+import {usePlaybackEffects} from './usePlaybackEffects'
 import useInstall from './useInstall'
 import Atlas from './Atlas'
 import Pour,{Flag,Vessel} from './Pour'
@@ -18,7 +18,7 @@ import Onboarding from './Onboarding'
 
 const TOUR_KEY='geofill:onboarded'
 
-export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relief.webp',initialPair,embedded=false,bundledPopulation}={}){
+export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relief.webp',initialPair,embedded=false,bundledPopulation,satelliteUrl}={}){
   const fallback=initialPair||initial
   const [pair,setPair]=useState(fallback)
   const {ids,target,metric}=pair
@@ -248,7 +248,7 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
           dataError?<button className="secondary" onClick={()=>setRetry(retry+1)}>Retry population download</button>:'Loading population…'}
         {(dataError||population)&&<button className="secondary" onClick={()=>refresh({...pair,metric:'total'})}>Use total area</button>}
       </div>:atlas?<div className="stage-view" key={mode} {...(mode==='compare'&&!fullScreen?sheet.gestures:{})}>{mode==='map'?
-        <Atlas {...{...pair,result,atlas,reliefUrl,reduced,progress,onPick:choose,viewKey:step,panelOpen:panelOpen&&!fullScreen,dark:prefs.dark,cinematic:fullScreen,sheetHeight:fullScreen?0:sheet.height,population}}/>:
+        <Atlas {...{...pair,result,atlas,reliefUrl,satelliteUrl,reduced,progress,onPick:choose,viewKey:step,panelOpen:panelOpen&&!fullScreen,dark:prefs.dark,cinematic:fullScreen,sheetHeight:fullScreen?0:sheet.height,population}}/>:
         <Pour {...{...pair,result,reduced,progress}}/>}</div>:
         <div className="loading">{failed?<button onClick={()=>location.reload()}>Retry loading the atlas</button>:'Loading the atlas…'}</div>}
       <section ref={sheet.panel} {...sheet.gestures} inert={!panelOpen||fullScreen} hidden={fullScreen} className={'panel paper'+(mini?' mini':step===2?' expanded':'')+(panelOpen?'':' is-hidden')} aria-label="Country comparison" aria-hidden={!panelOpen}>
