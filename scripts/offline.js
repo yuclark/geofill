@@ -1,7 +1,7 @@
 // Package the local modules and data as one standalone, network-free HTML file.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 const read = file => readFileSync('public/'+file,'utf8')
-const modules = ['areas','flags','engine','icons','liquid','app']
+const modules = ['areas','flags','engine','icons','liquid','map','app']
 const code = modules.map(name=>read(name+'.js')
   .replace(/^import .+$/gm,'')
   .replace(/^export default /gm,'const flags = ')

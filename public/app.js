@@ -4,6 +4,8 @@ import { icon,addIcons } from './icons.js'
 import { area,compare,percent,ratioText,clamp,number } from './engine.js'
 import { loadAtlas,fit,drawGroup } from './liquid.js'
 
+import { worldView } from './map.js'
+let world
 const $=id=>document.getElementById(id)
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const state={ids:['PH'],target:'MN',metric:'total',mode:'compare',progress:0,playing:false,speed:1}
@@ -78,6 +80,7 @@ function choose(which){
       if(from) state.ids=[id]
       else state.target=id
       close();refresh()
+      if(state.mode==='map')world.focus(id)
     }
   }
   if(add) $('done').onclick=()=>{close();refresh()}
@@ -117,6 +120,7 @@ function playback(){
 }
 function draw(time){
   if(!ready)return
+  if(state.mode==='map')return world.render(time,value)
   const {ctx,w,h}=fit($('vessels'))
   const width=w*(w<620?.45:.41)
   const center=(w-Math.min(60,w*.13))/4
@@ -154,11 +158,19 @@ function refresh(auto=true){
   state.progress=state.playing?0:1
   playback();describe();schedule()
 }
+function setMode(mode){
+  state.mode=mode
+  $('world').hidden=mode!=='map'
+  $('scene').hidden=mode!=='compare'
+  for(const id of ['compare','map'])$(id).setAttribute('aria-pressed',mode===id)
+  if(mode==='map')world.reset()
+  schedule()
+}
 function random(){
   const sample=arr=>arr[Math.floor(Math.random()*arr.length)]
   const a=sample(countries.filter(c=>c.total>10000))
   const b=sample(countries.filter(c=>c.id!==a.id&&c.total>a.total*.22&&c.total<a.total*12))
-  state.ids=[a.id];state.target=b.id;refresh()
+  state.ids=[a.id];state.target=b.id;refresh();world?.reset()
 }
 function help(){
   modal('How GeoFill works','<p>Pick a source on the left and a destination on the right. Water represents area in square kilometres. Use <b>+</b> to combine sources.</p>'+
@@ -208,6 +220,9 @@ reduced.addEventListener('change',schedule)
 refresh(false)
 try {
   const atlas=await loadAtlas()
+  world=worldView($('world'),atlas,state,refresh,schedule,reduced)
+  $('map').onclick=()=>setMode('map')
+  $('compare').onclick=()=>setMode('compare')
   ready=true
   $('play').disabled=false
   refresh()

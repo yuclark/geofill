@@ -157,3 +157,10 @@ h2 {font-size:22px;line-height:1.25;letter-spacing:-.5px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .wide {width:100%;margin-top:14px}
+#world {min-height:clamp(330px,48vh,610px);overflow:hidden;border:1px solid #293d55;background:#0c192b;border-radius:20px}
+#world canvas {touch-action:none;cursor:grab}
+.zoom {display:grid;gap:5px;position:absolute;right:12px;top:12px}
+.zoom button {width:36px;height:36px;padding:0;background:#112236}
+.which,.copies,.tip {position:absolute;left:12px;top:12px;color:#d6eaff;font-size:13px;border-radius:10px;background:#12233cee;padding:7px 12px;height:auto}
+.copies {top:auto;bottom:12px;pointer-events:none}
+.tip {pointer-events:none;background:#030c1c;max-width:85%}
