@@ -27,6 +27,12 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
   const [activeIndex,setActiveIndex]=useState(0)
   const live=useRef({})
   const selected=[...ids,target].filter(Boolean).join(',')
+  const population=result.metric==='population'
+  const measure=country=>{
+    const value=country[population?'population':metric]
+    if(value==null)return 'Unavailable'
+    return result.format?.(value)??(population?value.toLocaleString('en-US')+' people':area(value))
+  }
   const matches=useMemo(()=>query.trim()?search(query).slice(0,8):TINY_PICKS,[query])
   useEffect(()=>{setActiveIndex(0)},[query])
   useEffect(()=>{
@@ -271,7 +277,7 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
         {matches.length?matches.map((c,idx)=><div key={c.id} className={'map-search-row'+(idx===activeIndex?' active':'')} role="option" aria-selected={idx===activeIndex}>
           <button type="button" className="map-search-hit" onClick={()=>jumpTo(c.id)} title={'Fly to '+c.name}>
             <img src={flags[c.id]} alt=""/>
-            <span><b>{c.name}</b><small>{area(c[metric])}</small></span>
+            <span><b>{c.name}</b><small>{measure(c)}</small></span>
           </button>
           <div className="map-search-acts">
             <button type="button" title={'Pour from '+c.name} onClick={()=>quickPick('from',c.id)}>From</button>
@@ -288,10 +294,10 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
         <button title="Whole world" onClick={()=>controls.current.world()}><Globe2/></button></div>
     </div>
     {tip&&!picked&&<div className="hover-tip" style={{left:Math.max(8,Math.min(innerWidth-206,tip.x+14)),top:Math.max(4,tip.y-67)}}>
-      <b>{byId[tip.id].name}</b><br/>{area(byId[tip.id][metric])}</div>}
+      <b>{byId[tip.id].name}</b><br/>{measure(byId[tip.id])}</div>}
     {picked&&<div className="pick-map paper" style={{top:picked.y,left:picked.x}}>
       <b><img src={flags[picked.id]} alt=""/>{byId[picked.id].name}</b>
-      <small>{area(byId[picked.id][metric])} · {metric} area</small>
+      <small>{measure(byId[picked.id])} · {population?'population':metric+' area'}</small>
       <div>{[['from','From'],['add','Add'],['to','Into']].map(([type,label])=>
         <button key={type} disabled={type==='add'&&(ids.includes(picked.id)||picked.id===target)}
           onClick={()=>{onPick(type,picked.id);setPicked(null)}}>{type==='add'?<PlusCircle/>:<ArrowRight/>}{label}</button>)}</div>
