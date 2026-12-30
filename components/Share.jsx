@@ -28,6 +28,7 @@ export default function Share({pair,result}){
   const recording=useRef(null)
   const [png,setPng]=useState(null)
   const [video,setVideo]=useState(null)
+  const [canRecord]=useState(()=>Boolean(videoType()))
   const [progress,setProgress]=useState(null)
   const [status,setStatus]=useState('')
   const [manual,setManual]=useState('')
@@ -119,12 +120,12 @@ export default function Share({pair,result}){
       <button className={(!native&&offline?'primary':'secondary')+' wide'} onClick={()=>copy(description,'Result copied.')}><Copy/>Copy result</button>
     </div>
     {png&&<FileActions file={png} label="PNG" share={share}/>}
-    {video?<FileActions file={video} label="video" share={share}/>:videoType()?
+    {video?<FileActions file={video} label="video" share={share}/>:canRecord?
       <button className="secondary wide" onClick={exportVideo} disabled={progress!==null}>
         <Film/>{progress===null?'Export 6s video · 9:16':'Recording… '+progress+'%'}
       </button>:<p>This browser can save images only.</p>}
     {link&&<Embed pair={pair} copy={copy}/>}
-    <p role="status">{status||(offline?'Offline mode keeps your files on this device.':!['localhost','127.0.0.1'].includes(location.hostname)?'':'Local links only work on this device.')}</p>
+    <p role="status">{status||(offline?'Links and embeds require the online app.':['localhost','127.0.0.1'].includes(location.hostname)&&'Local links only work on this device.')}</p>
     {manual&&<textarea readOnly aria-label="Copy manually" value={manual} autoFocus onFocus={e=>e.target.select()} style={{width:'100%'}}/>}
   </>
 }
