@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {compare, vessels, measure, silhouette, percent} from '../lib/engine.js'
+import {compare, vessels, copyCount, copyFill, gridLayout, MAX_SCROLL_HEIGHT, measure, silhouette, percent} from '../lib/engine.js'
 import {countries} from '../lib/areas.js'
 import atlas from '../public/atlas.json' with {type:'json'}
 
@@ -42,4 +42,36 @@ test('all countries have measurable geometry and consistent areas',()=>{
 
 test('even the smallest percentage stays readable without rounding to zero',()=>{
   assert.equal(percent(compare(['VA'],'RU').ratio),'0.0000026%')
+})
+
+test('exact copy layout handles 1,000 copies directly and 35M copies via virtual scroll',()=>{
+  // ~1,079 exact copies (Canada -> Cyprus) all fit at once on a desktop viewport.
+  const mid=compare(['CA'],'CY')
+  const midTotal=copyCount(mid)
+  assert.ok(midTotal>1000 && midTotal<1200,'expected ~1079 copies, got '+midTotal)
+  const midGrid=gridLayout(midTotal,560,440,{scrollable:true})
+  assert.equal(midGrid.virtual,false)
+  assert.equal(midGrid.truncated,false)
+  assert.ok(midGrid.cols*midGrid.rows>=midTotal)
+  assert.equal(copyFill(0,midTotal,mid,1),1)
+  assert.ok(Math.abs(copyFill(midTotal-1,midTotal,mid,1)-mid.fraction)<1e-9)
+
+  // ~38.9M exact copies (Russia -> Vatican City) virtualize with O(1) memory and bounded scroll height.
+  const huge=compare(['RU'],'VA')
+  const hugeTotal=copyCount(huge)
+  assert.equal(hugeTotal,huge.full+(huge.fraction>0?1:0))
+  assert.ok(hugeTotal>38_000_000)
+  const hugeGrid=gridLayout(hugeTotal,560,440,{scrollable:true})
+  assert.equal(hugeGrid.virtual,true)
+  assert.ok(hugeGrid.scrollHeight<=MAX_SCROLL_HEIGHT)
+  assert.ok(hugeGrid.maxLogicalScroll>0&&hugeGrid.maxDomScroll>0)
+  assert.equal(copyFill(0,hugeTotal,huge,1),1)
+  assert.equal(copyFill(hugeTotal-1,hugeTotal,huge,1),huge.fraction>0?huge.fraction:1)
+  assert.equal(copyFill(hugeTotal-1,hugeTotal,huge,0),0)
+
+  // Non-integer huge ratio (Russia -> Malta) preserves the exact partial final copy.
+  const malta=compare(['RU'],'MT')
+  const mtTotal=copyCount(malta)
+  assert.ok(malta.fraction>0&&mtTotal===malta.full+1)
+  assert.ok(Math.abs(copyFill(mtTotal-1,mtTotal,malta,1)-malta.fraction)<1e-9)
 })
