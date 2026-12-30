@@ -104,7 +104,7 @@ dialog.dialog-wide{width:min(640px,calc(100vw - 24px));overflow-y:auto}
   --surface:#102942;--foam:#1b3954;--blue:#89bcff;--ink:#f2f7ff;--gray:#b4cadc;--hair:#31516c;
   background:#071c30;color:var(--ink);color-scheme:dark
 }
-.night.compare .stage{background:radial-gradient(#a2c6e124 .8px,transparent 1px) center/18px 18px,#0b2036}
+.night.compare .stage,.night.pack .stage,.night.cascade .stage,.night.empires .stage{background:radial-gradient(#a2c6e124 .8px,transparent 1px) center/18px 18px,#0b2036}
 .night :is(header,.paper,.map-tools>div,.tag,.tag:before,dialog,.separator button,.transfer,.vessel-status,.vessel-jumps){background:var(--surface);color:var(--ink)}
 .night :is(.readout p,.game small,dialog p,figure small,.pour p,.panel-head label,.panel-controls button,.map-search-box,.picker.empty b,.vessel-jumps button,.tour-body p,nav button:not([aria-pressed=true])){color:var(--gray)}
 .night :is(.credit,.round,.track button,.find,.chips button,.add,.flag-empty,.tour-hint,.map-search-acts button,.pick-map button,.map-search-row.active,.map-search-row:hover,.options button:hover,.game:hover,nav button:before,.vessel-wrap.is-virtual .vessel-scroll){background:var(--foam);color:var(--ink)}
@@ -136,4 +136,23 @@ main.night .solver-shortcut,.night .solver-shortcut{background:var(--foam);borde
   .panel .picker .flag{width:20px;height:15px}
   .panel .picker{gap:4px}
   .panel .picker small{font-size:10px}
+}
+:is(.pack,.cascade,.empires) .stage{background:radial-gradient(#99b2c23d .8px,transparent 1px) center/18px 18px,#edf5f8}
+main header nav{gap:6px}
+main header nav button{padding:0 10px;gap:7px}
+.panel-timebar{margin-top:12px}
+.panel-timebar .era-timebar{padding:10px 11px 11px;border-radius:13px;box-shadow:none;background:var(--foam);border:1px solid var(--hair)}
+.panel-timebar .era-time-play{width:30px;height:30px;border-radius:8px}
+@media(max-width:1180px){
+  main header nav{gap:2px}
+  main header nav button{padding:0 8px;font-size:14px;gap:5px}
+  main header nav button svg{width:17px;height:17px}
+}
+@media(max-width:930px){
+  main header nav button{padding:0 7px;font-size:13px}
+}
+@media(max-width:740px){
+  main header nav{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;justify-content:flex-start;gap:2px}
+  main header nav::-webkit-scrollbar{display:none}
+  main header nav button{flex:0 0 auto;padding:0 10px;font-size:13px;gap:5px}
 }
