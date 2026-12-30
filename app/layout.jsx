@@ -23,6 +23,7 @@ export const metadata = {
     template: '%s | GeoFill'
   },
   description: 'Compare the true size of countries on an equal-area world map by pouring one country into another. Explore real land areas in km², exact overflow copies, and distortion-free country comparisons.',
+  icons: {apple:'/app-192.png'},
   applicationName: SITE_NAME,
   keywords: [
     'true size of countries',
