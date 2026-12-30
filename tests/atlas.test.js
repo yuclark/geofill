@@ -55,6 +55,13 @@ test('map picks and swaps never duplicate a country',()=>{
   assert.deepEqual(pick(pair,'swap'),{ids:['MN','JP'],target:'PH',metric:'total'})
   assert.deepEqual(pick(pair,'add','MN'),pair)
   assert.deepEqual(pick(initial,'remove','PH'),initial)
+  const cleared=pick(pair,'clear')
+  assert.deepEqual(cleared,{ids:[],target:null,metric:'total'})
+  assert.equal(compare(cleared.ids,cleared.target).ratio,0)
+  const one=pick(cleared,'from','JP')
+  assert.deepEqual(one,{ids:['JP'],target:null,metric:'total'})
+  assert.deepEqual(pick(one,'swap'),{ids:[],target:'JP',metric:'total'})
+  assert.deepEqual(pick(one,'to','PH'),{ids:['JP'],target:'PH',metric:'total'})
 })
 
 test('country queries and share URL validation',()=>{
