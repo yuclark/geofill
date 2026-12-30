@@ -174,3 +174,6 @@ h2 {font-size:22px;line-height:1.25;letter-spacing:-.5px}
 #prediction {margin:20px 0}
 #pool {max-height:27vh}
 #pool .icon {margin-left:auto;color:var(--blue)}
+#card {display:block;width:100%;border-radius:14px;border:1px solid #2c4564}
+.save {display:flex;justify-content:center;align-items:center;text-decoration:none;gap:10px;padding:11px;border-radius:12px}
+#content #hint {font-size:13px;color:#98b0ce}

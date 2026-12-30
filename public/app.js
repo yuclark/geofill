@@ -241,6 +241,67 @@ function round(type){
 }
 $('games').onclick=challenges
 
+function share(){
+  const description=sourceText()+(state.ids.length>1?' fill ':' fills ')+percent(value.ratio)+' of '+article(state.target)+' by '+state.metric+' area.'
+  const local=location.protocol==='file:'||['127.0.0.1','localhost','[::1]'].includes(location.hostname)
+  const url=new URL(location.href)
+  url.search=new URLSearchParams({from:state.ids.join(','),to:state.target,area:state.metric})
+  modal('Share comparison',
+    '<canvas id="card" width="1200" height="630" aria-label="Comparison card"></canvas>'+
+    '<a class="wide primary save" id="save" download="GeoFill-'+state.target+'.png">'+icon('download')+'Download PNG</a>'+
+    '<button class="wide" id="copy">'+icon('link')+'Copy result</button>'+
+    (location.protocol==='file:'?'':'<button class="wide" id="copy-url">'+icon('link')+'Copy comparison link</button>')+
+    '<p id="hint">'+(local?'This preview is local. Use the PNG or result text to share it with someone else.':'')+'</p>')
+  const card=$('card')
+  const ctx=card.getContext('2d')
+  const backdrop=ctx.createLinearGradient(0,0,1200,630)
+  backdrop.addColorStop(0,'#132f50');backdrop.addColorStop(.55,'#0a182c');backdrop.addColorStop(1,'#112848')
+  ctx.fillStyle=backdrop;ctx.fillRect(0,0,1200,630)
+  ctx.fillStyle='#7da4cc36'
+  for(let x=12;x<1200;x+=24)for(let y=12;y<630;y+=24)ctx.fillRect(x,y,2,2)
+  const text=(msg,x,y,size,color,width=1000)=>{
+    ctx.fillStyle=color;ctx.font='650 '+size+'px "Segoe UI", sans-serif'
+    ctx.fillText(msg,x,y,width)
+  }
+  text('GeoFill',56,65,36,'#67d6ff')
+  ctx.textAlign='right'
+  text(state.metric==='total'?'TOTAL AREA':'LAND AREA',1144,62,21,'#b6cbe2')
+  ctx.textAlign='center'
+  drawGroup(ctx,{x:52,y:90,w:434,h:310},state.ids,value,1,0,true)
+  drawGroup(ctx,{x:714,y:90,w:434,h:310},[state.target],value,1,0,false)
+  text('→',600,265,78,'#5ebfff')
+  text(sourceName(),269,452,34,'white',435)
+  text(name(state.target),931,452,34,'white',435)
+  text(area(value.source),269,490,24,'#adc3e0')
+  text(area(value.target),931,490,24,'#adc3e0')
+  text(value.ratio>1?ratioText(value.ratio)+'× the area':percent(value.ratio)+' filled',600,581,65,'#62ceff')
+  $('save').href=card.toDataURL('image/png')
+  async function copy(text){
+    try{
+      await navigator.clipboard.writeText(text)
+      $('hint').textContent='Copied to the clipboard.'
+    }catch{
+      const field=document.createElement('input')
+      field.readOnly=true;field.value=text
+      $('hint').replaceChildren(field)
+      field.select()
+    }
+  }
+  $('copy').onclick=()=>copy(description+(state.ids.length>1?' Sources include '+state.ids.map(name).join(', ')+'.':''))
+  if($('copy-url'))$('copy-url').onclick=()=>copy(url.href)
+}
+function sharedPair(){
+  const params=new URLSearchParams(location.search)
+  const ids=[...new Set((params.get('from')||'').split(','))]
+  const target=params.get('to')
+  if(ids.every(id=>Object.hasOwn(byId,id))&&Object.hasOwn(byId,target)&&!ids.includes(target)){
+    state.ids=ids;state.target=target
+    state.metric=params.get('area')==='land'?'land':'total'
+  }
+}
+sharedPair()
+$('share').onclick=()=>{if(ready)share()}
+
 function help(){
   modal('How GeoFill works','<p>Pick a source on the left and a destination on the right. Water represents area in square kilometres. Use <b>+</b> to combine sources.</p>'+
     '<p>The source drains as the destination fills. Each extra outline holds another full country. After ten containers, a multiplier groups the full ones.</p>'+
