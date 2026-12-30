@@ -29,7 +29,8 @@ export default function Projection({mercator, equalArea}) {
           <div><i style={{transform: `scale(${Math.sqrt(scale)})`}}/>{latitude}° N</div>
         </div>
         <label>Latitude · {latitude}° N
-          <input type="range" min="0" max="80" value={latitude} aria-valuetext={latitude + ' degrees north'}
+          <input type="range" min="0" max="80" value={latitude} style={{'--p': latitude / 80 * 100 + '%'}}
+            aria-valuetext={latitude + ' degrees north'}
             onChange={event => setLatitude(Number(event.target.value))}/>
         </label>
         <p aria-live="polite">At {latitude}° N, each side looks <strong>{number(Math.sqrt(scale))}×</strong> as long, so the patch occupies <strong>{number(scale)}×</strong> the map area it would at the equator.</p>
