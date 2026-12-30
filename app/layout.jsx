@@ -1,6 +1,7 @@
 import localFont from 'next/font/local'
 import {SITE_NAME, SITE_URL} from '../lib/seo'
 import './globals.css'
+import './explorer.css'
 
 const geist = localFont({
   src: '../node_modules/next/dist/next-devtools/server/font/geist-latin.woff2',
