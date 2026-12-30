@@ -44,6 +44,7 @@ export function Vessel({ids,result,progress,source=false,reduced,scrollable=fals
     const {w,h,ctx,ratio}=fit(canvas)
     if(!w||!h) return
     const info=drawGroup(ctx,{x:0,y:0,w,h},ids,result,progress,reduced?0:performance.now()/1000,source,{
+      reduced,
       scrollTop:scrollState.current.logical,
       scrollable:scrollable&&!source,
       dpr:ratio,
@@ -53,7 +54,7 @@ export function Vessel({ids,result,progress,source=false,reduced,scrollable=fals
     if(info){
       setRange(prev=>prev.first===info.firstIndex&&prev.last===info.lastIndex?prev:{first:info.firstIndex,last:info.lastIndex})
     }
-  },[ids,result,progress,reduced,source,scrollable])
+  },[ids,result,progress,reduced,source,scrollable,compact])
 
   useEffect(()=>{
     drawRef.current=render
@@ -88,15 +89,17 @@ export function Vessel({ids,result,progress,source=false,reduced,scrollable=fals
     return ()=>observer.disconnect()
   },[scrollable,source])
 
-  // Animate ripples only when a live wave is actually visible (keeps huge static grids at 0% idle CPU).
+  // Static sprite grids only need a timer while a partial copy is visible.
   useEffect(()=>{
     if(reduced) return
-    const needsAnimation=source || total<=10 || (progress>0&&progress<1) || result.fraction>0
+    const active=Math.min(total-1,Math.floor(progress*result.ratio))
+    const visible=!layout.virtual||(active>=range.first&&active<=range.last)
+    const needsAnimation=source?progress<1:progress>0&&visible&&(total<=10||progress<1||result.fraction>0)
     if(!needsAnimation) return
     const interval=compact&&total>10?95:60
     const timer=setInterval(()=>{if(document.visibilityState==='visible')drawRef.current?.()},interval)
     return ()=>clearInterval(timer)
-  },[reduced,source,total,progress,result.fraction,compact])
+  },[reduced,source,total,progress,result.fraction,result.ratio,compact,layout.virtual,range])
 
   function handleScroll(e){
     if(!layout.virtual) return
@@ -192,18 +195,19 @@ export default function Pour({ids,target,progress,result,reduced}){
   }
   const name=ids.length===1?byId[ids[0]].name:ids.length+' countries'
   const total=copyCount(result)
+  const format=result.format??area
   return <section className="pour">
     <div className="pour-row">
       <figure>
-        <figcaption><Flag id={ids[0]}/>{name}</figcaption><small>{area(result.source)}</small>
+        <figcaption><Flag id={ids[0]}/>{name}</figcaption><small>{format(result.source)}</small>
         <div><Vessel {...{result,progress,reduced,ids}} source/></div>
-        <strong>{area(result.source*(1-progress))} left</strong>
+        <strong>{format(result.source*(1-progress))} left</strong>
       </figure>
       <span className="transfer"><ArrowRight/><ArrowDown/></span>
       <figure>
-        <figcaption><Flag id={target}/>{byId[target].name}</figcaption><small>{area(result.target)}</small>
+        <figcaption><Flag id={target}/>{byId[target].name}</figcaption><small>{format(result.target)}</small>
         <div><Vessel {...{result,progress,reduced}} ids={[target]} scrollable/></div>
-        <strong>{area(result.source*progress)} poured</strong>
+        <strong>{format(result.source*progress)} {result.metric==='population'?'transferred':'poured'}</strong>
       </figure>
     </div>
     <p>{result.full>0?<>{number(result.full,0)} full {result.full===1?'container':'containers'}{result.fraction?' + '+percent(result.fraction)+' of copy #'+number(total,0):''}</>:
