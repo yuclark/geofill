@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createCanvas,Path2D,loadImage} from '@napi-rs/canvas'
 import data from '../public/atlas.json' with {type:'json'}
-import {makeWorld,project,locate,cameraFor,screen,drawAtlas,drawSelection} from '../lib/cartography.js'
+import {WORLD_H,makeWorld,project,locate,cameraFor,screen,drawAtlas,drawSelection,wrapX,nearestX,visibleCopies,minScale,clampY} from '../lib/cartography.js'
 import {route} from '../lib/route.js'
 import {compare} from '../lib/engine.js'
 import {decodePair,pick,initial,search} from '../lib/selection.js'
@@ -63,4 +63,45 @@ test('country queries and share URL validation',()=>{
   assert.deepEqual(decodePair('?from=JP,KR,JP&to=CN&area=land'),{ids:['JP','KR'],target:'CN',metric:'land'})
   assert.deepEqual(decodePair('?from=PH&to=PH'),initial)
   assert.deepEqual(decodePair('?from=__proto__&to=JP'),initial)
+})
+
+test('horizontal space wraps seamlessly for panning, picking, framing, and rendering',()=>{
+  assert.equal(wrapX(185),-175)
+  assert.equal(wrapX(-185),175)
+  assert.equal(wrapX(540),-180)
+  assert.equal(nearestX(-170,170),190)
+  assert.equal(nearestX(170,-170),-190)
+  assert.deepEqual(visibleCopies({x:175,y:0,k:10},600,1),[0,360])
+  assert.deepEqual(visibleCopies({x:0,y:0,k:2},1000,1),[-360,0,360])
+
+  // Picking works identically on wrapped copies of the globe.
+  const w=1200,h=700
+  const ctx=createCanvas(w,h).getContext('2d')
+  const cam={x:179,y:0,k:5}
+  for(const [expected,lon,lat,shift] of [['JP',138.2,36.2,0],['US',-100,40,360],['PH',121.1,14.6,0],['MX',-102,23,360]]){
+    const [px,py]=project(lon,lat)
+    const pt=screen(cam,w,h,[px+shift,py])
+    assert.equal(locate(ctx,world,cam,w,h,...pt),expected)
+  }
+
+  // Pacific pairs frame across the antimeridian instead of spanning the whole globe.
+  const pacific=cameraFor(world,['PH','US'],1400,800,360,0)
+  assert.ok(pacific.k>4,'expected tight Pacific framing, got k='+pacific.k)
+  assert.ok(pacific.x>120||pacific.x<-100,'expected camera centered over the Pacific, got x='+pacific.x)
+
+  // Rendering across the date line paints land on both sides of 180°.
+  drawAtlas(ctx,world,cam,w,h,['PH','US'],relief)
+  drawSelection(ctx,world,cam,w,h,{ids:['PH'],target:'US',metric:'total',progress:1,result:compare(['PH'],'US'),time:1})
+  route(ctx,cam,w,h,items.PH,items.US,1,1)
+  const usPt=screen(cam,w,h,[project(-100,40)[0]+360,project(-100,40)[1]])
+  const px=ctx.getImageData(Math.round(usPt[0]),Math.round(usPt[1]),1,1).data
+  assert.ok(px[0]>200&&px[0]>px[2],'expected orange US target on wrapped copy, got '+[...px])
+
+  // Whole-world and zoomed-out desktop views fill top-to-bottom with zero empty polar gap.
+  const full=cameraFor(world,[],1884,909,362,0)
+  assert.ok(full.k>=minScale(909,0))
+  assert.ok(full.y-909/(2*full.k)>=-WORLD_H-1e-6)
+  assert.ok(full.y+909/(2*full.k)<=WORLD_H+1e-6)
+  assert.equal(clampY(-90,full.k,909,0),0)
+  assert.equal(clampY(90,full.k,909,0),0)
 })
