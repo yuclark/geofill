@@ -20,11 +20,13 @@ export function Vessel({ids,result,progress,source=false,reduced,scrollable=fals
   const [hoverInfo,setHoverInfo]=useState(null)
 
   const total=source?ids.length:copyCount(result)
+  const compact=size.w>0&&size.w<320
+  const gridOpts=useMemo(()=>compact?{scrollable:true,minCell:15,virtualCell:22}:{scrollable:true},[compact])
   const layout=useMemo(()=>
     !source&&scrollable&&size.w>0&&size.h>0
-      ? gridLayout(total,size.w,size.h,{scrollable:true})
+      ? gridLayout(total,size.w,size.h,gridOpts)
       : {count:total,cols:1,rows:1,cw:size.w||1,ch:size.h||1,virtual:false,truncated:false,contentHeight:size.h||1,scrollHeight:size.h||1,maxLogicalScroll:0,maxDomScroll:0}
-  ,[source,scrollable,total,size.w,size.h])
+  ,[source,scrollable,total,size.w,size.h,gridOpts])
 
   // Reset scroll when the selected pair or copy count changes.
   const pairKey=ids.join(',')+'|'+total+'|'+result.target
@@ -45,7 +47,8 @@ export function Vessel({ids,result,progress,source=false,reduced,scrollable=fals
       scrollTop:scrollState.current.logical,
       scrollable:scrollable&&!source,
       dpr:ratio,
-      hoverIndex:scrollState.current.hover
+      hoverIndex:scrollState.current.hover,
+      ...(compact?{minCell:15,virtualCell:22}:{})
     })
     if(info){
       setRange(prev=>prev.first===info.firstIndex&&prev.last===info.lastIndex?prev:{first:info.firstIndex,last:info.lastIndex})
@@ -90,9 +93,10 @@ export function Vessel({ids,result,progress,source=false,reduced,scrollable=fals
     if(reduced) return
     const needsAnimation=source || total<=10 || (progress>0&&progress<1) || result.fraction>0
     if(!needsAnimation) return
-    const timer=setInterval(()=>{if(document.visibilityState==='visible')drawRef.current?.()},60)
+    const interval=compact&&total>10?95:60
+    const timer=setInterval(()=>{if(document.visibilityState==='visible')drawRef.current?.()},interval)
     return ()=>clearInterval(timer)
-  },[reduced,source,total,progress,result.fraction])
+  },[reduced,source,total,progress,result.fraction,compact])
 
   function handleScroll(e){
     if(!layout.virtual) return
@@ -120,10 +124,10 @@ export function Vessel({ids,result,progress,source=false,reduced,scrollable=fals
   }
 
   function handlePointerMove(e){
-    if(source||total<=10||!canvasRef.current) return
+    if(e.pointerType==='touch'||source||total<=10||!canvasRef.current) return
     const rect=canvasRef.current.getBoundingClientRect()
     const mx=e.clientX-rect.left, my=e.clientY-rect.top
-    const activeLayout=gridLayout(total,rect.width,rect.height,{scrollable:true})
+    const activeLayout=gridLayout(total,rect.width,rect.height,gridOpts)
     const logicalY=my+(activeLayout.virtual?scrollState.current.logical:0)
     const col=Math.floor(mx/activeLayout.cw)
     const row=Math.floor(logicalY/activeLayout.ch)

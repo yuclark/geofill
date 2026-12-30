@@ -164,12 +164,13 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
         <button className="share" disabled={!atlas||!hasPair} onClick={()=>show('share')}><Share2/>Share</button>
       </div>
     </header>
-    <div className={'stage'+(panelOpen?'':' panel-closed')}>
+    <div className={'stage'+(panelOpen?(mini?' panel-mini':''):' panel-closed')}>
       {atlas?<div className="stage-view" key={mode}>{mode==='map'?
         <Atlas {...{...pair,result,atlas,reliefUrl,reduced,progress,onPick:choose,viewKey:mini,panelOpen}}/>:
         <Pour {...{...pair,result,reduced,progress}}/>}</div>:
         <div className="loading">{failed?<button onClick={()=>location.reload()}>Retry loading the atlas</button>:'Loading the atlas…'}</div>}
       <section className={'panel paper'+(mini?' mini':'')+(panelOpen?'':' is-hidden')} aria-label="Country comparison" aria-hidden={!panelOpen}>
+        <button className="sheet-handle" type="button" aria-label={mini?'Expand controls':'Minimize controls'} onClick={()=>setMini(!mini)}><span/></button>
         <div className="panel-head">
           <label><Layers size={16}/><select value={metric} aria-label="Area measurement" onChange={e=>refresh({...pair,metric:e.target.value})}>
             <option value="total">Total area</option><option value="land">Land area</option>
