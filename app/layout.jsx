@@ -24,7 +24,15 @@ export const metadata = {
     template: '%s | GeoFill'
   },
   description: 'Compare the true size of countries on an equal-area world map by pouring one country into another. Explore real land areas in km², exact overflow copies, and distortion-free country comparisons.',
-  icons: {apple:'/app-192.png'},
+  icons: {
+    icon: [
+      {url: '/icon.svg', type: 'image/svg+xml'},
+      {url: '/favicon.ico', sizes: 'any'},
+      {url: '/app-192.png', sizes: '192x192', type: 'image/png'}
+    ],
+    shortcut: '/favicon.ico',
+    apple: '/app-192.png'
+  },
   applicationName: SITE_NAME,
   keywords: [
     'true size of countries',
