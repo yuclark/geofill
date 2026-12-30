@@ -1,7 +1,7 @@
 'use client'
 
-import {useEffect,useMemo,useRef,useState} from 'react'
-import {Map as MapIcon, Shapes,Trophy,Share2,CircleHelp,ChevronDown,Plus,Shuffle,ArrowDownUp,RotateCcw,Pause,Play,Minimize2,Expand,Layers,ArrowRightLeft} from 'lucide-react'
+import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react'
+import {Map as MapIcon, Shapes,Trophy,Share2,CircleHelp,ChevronDown,Plus,Shuffle,ArrowDownUp,RotateCcw,Pause,Play,Minimize2,Expand,Layers,ArrowRightLeft,X,PanelLeftOpen} from 'lucide-react'
 import {byId} from '../lib/areas'
 import {compare,area,percent,ratioText} from '../lib/engine'
 import {loadAtlas} from '../lib/liquid'
@@ -9,6 +9,9 @@ import {initial,decodePair,pick,randomPair} from '../lib/selection'
 import Atlas from './Atlas'
 import Pour,{Flag,Vessel} from './Pour'
 import Dialogs from './Dialogs'
+import Onboarding from './Onboarding'
+
+const TOUR_KEY='geofill:onboarded'
 
 export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relief.webp'}={}){
   const [pair,setPair]=useState(initial)
@@ -18,12 +21,19 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
   const [atlas,setAtlas]=useState(null)
   const [failed,setFailed]=useState(false)
   const [mini,setMini]=useState(false)
+  const [panelOpen,setPanelOpen]=useState(true)
+  const [tour,setTour]=useState(false)
   const [reduced,setReduced]=useState(false)
   const [speed,setSpeed]=useState(1)
   const [playing,setPlaying]=useState(false)
   const [progress,setProgress]=useState(1)
+  const [indicator,setIndicator]=useState({x:0,w:0,ready:false,animate:false})
   const current=useRef(1)
+  const navRef=useRef(null)
+  const tabRefs=useRef({})
   const result=useMemo(()=>compare(ids,target,metric),[pair])
+  const activeTab=['games','guess','match'].includes(dialog)?'games':mode
+
   function scrub(fraction){
     current.current=fraction
     setProgress(fraction)
@@ -33,6 +43,18 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
     if(!reduced&&atlas){scrub(0);setPlaying(true)}
     else {scrub(1);setPlaying(false)}
   }
+  const closeTour=useCallback(()=>{
+    setTour(false)
+    try{localStorage.setItem(TOUR_KEY,'1')}catch{}
+  },[])
+  const startTour=useCallback(()=>{
+    show(null)
+    setMode('map')
+    setPanelOpen(true)
+    setMini(false)
+    setTour(true)
+  },[])
+
   useEffect(()=>{
     const query=matchMedia('(prefers-reduced-motion: reduce)')
     const motion=()=>setReduced(query.matches)
@@ -43,11 +65,36 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
       if(!active)return
       setAtlas(data)
       if(!query.matches){scrub(0);setPlaying(true)}
+      try{if(!localStorage.getItem(TOUR_KEY))setTour(true)}catch{}
     }).catch(()=>setFailed(true))
     return ()=>{active=false;query.removeEventListener('change',motion)}
   },[bundledAtlas])
+
+  useLayoutEffect(()=>{
+    const nav=navRef.current
+    if(!nav)return
+    let frame=0
+    const measure=animate=>{
+      const btn=tabRefs.current[activeTab]
+      if(!btn)return
+      setIndicator(prev=>({
+        x:btn.offsetLeft,
+        w:btn.offsetWidth,
+        ready:true,
+        animate:animate&&prev.ready
+      }))
+    }
+    measure(true)
+    const ro=new ResizeObserver(()=>{
+      cancelAnimationFrame(frame)
+      frame=requestAnimationFrame(()=>measure(false))
+    })
+    ro.observe(nav)
+    return ()=>{ro.disconnect();cancelAnimationFrame(frame)}
+  },[activeTab])
+
   useEffect(()=>{
-    if(!playing||dialog)return
+    if(!playing||dialog||tour)return
     let last=performance.now(),frame
     function tick(t){
       const duration=2400+Math.min(result.full,7)*340
@@ -58,11 +105,12 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
     }
     frame=requestAnimationFrame(tick)
     return ()=>cancelAnimationFrame(frame)
-  },[playing,dialog,speed,result])
+  },[playing,dialog,tour,speed,result])
+
   const choose=(kind,id)=>refresh(pick(pair,kind,id))
   const sourceName=ids.length===1?byId[ids[0]].name:ids.length+' countries'
   const destName=byId[target].name
-  const reset=()=>{setMode('map');setMini(false);refresh(initial)}
+  const reset=()=>{setMode('map');setPanelOpen(true);setMini(false);refresh(initial)}
   const playback=()=>{
     if(progress>=1)scrub(0)
     setPlaying(!playing)
@@ -77,6 +125,11 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
       <button className="picker" onClick={()=>show(from?'from':'to')} aria-label={(from?'Source country, ':'Destination country, ')+title}>
         <Flag id={id}/><span><b>{title}</b><small>{area(from?result.source:result.target)}</small></span><ChevronDown size={17}/>
       </button>
+      {from&&ids.length>1&&<div className="panel-chips">
+        {ids.map(cid=><button key={cid} title={'Remove '+byId[cid].name} onClick={()=>choose('remove',cid)}>
+          {byId[cid].name}<X size={12}/>
+        </button>)}
+      </div>}
     </div>
   }
   const action=playing?'Pause':progress>=1?'Replay fill':'Play fill'
@@ -89,27 +142,32 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
   return <main className={mode}>
     <header>
       <button className="logo" onClick={reset} aria-label="GeoFill home"><img src={logo} alt=""/>Geo<span>Fill</span></button>
-      <nav aria-label="Explore">
-        <button aria-pressed={mode==='map'} onClick={()=>setMode('map')}><MapIcon/>Map</button>
-        <button aria-pressed={mode==='compare'} onClick={()=>{setMode('compare');setMini(false)}}><Shapes/>Compare</button>
-        <button onClick={()=>show('games')}><Trophy/>Challenges</button>
+      <nav ref={navRef} aria-label="Explore">
+        <button ref={el=>{tabRefs.current.map=el}} aria-pressed={activeTab==='map'} onClick={()=>{show(null);setMode('map')}}><MapIcon/>Map</button>
+        <button ref={el=>{tabRefs.current.compare=el}} aria-pressed={activeTab==='compare'} onClick={()=>{show(null);setMode('compare');setMini(false)}}><Shapes/>Compare</button>
+        <button ref={el=>{tabRefs.current.games=el}} aria-pressed={activeTab==='games'} onClick={()=>show('games')}><Trophy/>Challenges</button>
+        <span className={'nav-indicator'+(indicator.ready?' ready':'')+(indicator.animate?' animate':'')} aria-hidden="true"
+          style={{'--ind-x':indicator.x+'px','--ind-w':indicator.w+'px'}}/>
       </nav>
       <div className="top-actions">
         <button title="How it works" onClick={()=>show('help')}><CircleHelp/></button>
         <button className="share" disabled={!atlas} onClick={()=>show('share')}><Share2/>Share</button>
       </div>
     </header>
-    <div className="stage">
-      {atlas?(mode==='map'?
-        <Atlas {...{...pair,result,atlas,reliefUrl,reduced,progress,onPick:choose,viewKey:mini}}/>:
-        <Pour {...{...pair,result,reduced,progress}}/>):
+    <div className={'stage'+(panelOpen?'':' panel-closed')}>
+      {atlas?<div className="stage-view" key={mode}>{mode==='map'?
+        <Atlas {...{...pair,result,atlas,reliefUrl,reduced,progress,onPick:choose,viewKey:mini,panelOpen}}/>:
+        <Pour {...{...pair,result,reduced,progress}}/>}</div>:
         <div className="loading">{failed?<button onClick={()=>location.reload()}>Retry loading the atlas</button>:'Loading the atlas…'}</div>}
-      <section className={'panel paper'+(mini?' mini':'')} aria-label="Country comparison">
+      <section className={'panel paper'+(mini?' mini':'')+(panelOpen?'':' is-hidden')} aria-label="Country comparison" aria-hidden={!panelOpen}>
         <div className="panel-head">
           <label><Layers size={16}/><select value={metric} aria-label="Area measurement" onChange={e=>refresh({...pair,metric:e.target.value})}>
             <option value="total">Total area</option><option value="land">Land area</option>
           </select><ChevronDown size={14}/></label>
-          <button title={mini?'Expand controls':'Minimize controls'} onClick={()=>setMini(!mini)}>{mini?<Expand/>:<Minimize2/>}</button>
+          <div className="panel-controls">
+            <button title={mini?'Expand controls':'Minimize controls'} aria-label={mini?'Expand controls':'Minimize controls'} onClick={()=>setMini(!mini)}>{mini?<Expand/>:<Minimize2/>}</button>
+            <button title="Hide panel" aria-label="Hide panel" onClick={()=>setPanelOpen(false)}><X/></button>
+          </div>
         </div>
         {mini?<button className="summary" onClick={()=>setMini(false)}><Flag id={ids[0]}/><ArrowRightLeft/><Flag id={target}/><b>{percent(amount)}</b></button>:<>
           <div className="choices">
@@ -136,8 +194,13 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
           </div>
         </>}
       </section>
+      <button className={'panel-reopen paper'+(panelOpen?'':' visible')} aria-hidden={panelOpen} tabIndex={panelOpen?-1:0}
+        title="Show comparison panel" aria-label="Show comparison panel" onClick={()=>setPanelOpen(true)}>
+        <Flag id={ids[0]}/><ArrowRightLeft size={14}/><Flag id={target}/><strong>{formatted}</strong><PanelLeftOpen size={16}/>
+      </button>
       {mode==='map'&&<button className="credit" onClick={()=>show('help')}>Natural Earth · Map info</button>}
     </div>
-    {dialog&&<Dialogs {...{dialog,show,pair,result,refresh}} close={()=>show(null)}/>}
+    {dialog&&<Dialogs {...{dialog,show,pair,result,refresh,startTour}} close={()=>show(null)}/>}
+    {tour&&<Onboarding onClose={closeTour}/>}
   </main>
 }
