@@ -9,4 +9,3 @@ South Sudan land area uses the [World Bank / FAO](https://data.worldbank.org/ind
 National flags from [Flagpedia](https://flagpedia.net/download/images), public domain, 80 px PNGs.
 
 Terrain from [Natural Earth Shaded Relief, 1:50m](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-shaded-relief/) v3.2.0 (public domain). Reproject the original SR_50M.tif with node scripts/relief.mjs SR_50M.tif.
-

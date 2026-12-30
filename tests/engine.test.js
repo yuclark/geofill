@@ -43,4 +43,3 @@ test('all countries have measurable geometry and consistent areas',()=>{
 test('even the smallest percentage stays readable without rounding to zero',()=>{
   assert.equal(percent(compare(['VA'],'RU').ratio),'0.0000026%')
 })
-
