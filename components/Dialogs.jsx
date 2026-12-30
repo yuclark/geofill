@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
-import {Check,Plus,X,Search,Waves,Target,ArrowRight,ArrowLeft,Sparkles} from 'lucide-react'
+import {Check,Plus,X,Search,Waves,Target,ArrowRight,ArrowLeft,CalendarDays,Compass} from 'lucide-react'
 import {Library,Settings} from './Explorer'
 import {dailyPair} from '../lib/comparison'
 import {byId,countries} from '../lib/areas'
@@ -124,7 +124,7 @@ function Guide({startTour}){
     <p>Choose True size beside search to move and rotate the first outline over the destination. Map styles includes terrain, minimal, and <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-map/" target="_blank" rel="noreferrer">NASA Blue Marble imagery</a> from July 2004.</p>
     <p>Population uses midyear 2023 estimates from UN World Population Prospects, Statistics Åland and the Australian Bureau of Statistics. Some territories overlap national totals. Six places lack comparable estimates.</p>
     <p>Swipe across a result to revisit comparisons. Drag the handle up to see suggestions or down to collapse the panel. Combine countries within one percentage point of a perfect fill for a celebration.</p>
-    {startTour&&<button className="secondary wide" onClick={startTour}><Sparkles size={16}/>Replay quick tour</button>}
+    {startTour&&<button className="secondary wide" onClick={startTour}><Compass size={16}/>Replay quick tour</button>}
   </>
 }
 
@@ -155,7 +155,7 @@ export default function Dialogs(props){
     {dialog==='help'&&<Guide startTour={props.startTour}/>}
     {dialog==='share'&&<Share {...props}/>}
     {dialog==='games'&&<>
-      <button className="game" onClick={()=>show('daily')}><Sparkles/><span>Daily fill<small>One guess, a new pair each day. Share your score.</small></span><ArrowRight/></button>
+      <button className="game" onClick={()=>show('daily')}><CalendarDays/><span>Daily fill<small>One guess, a new pair each day. Share your score.</small></span><ArrowRight/></button>
       <button className="game" onClick={()=>show('guess')}><Waves/><span>Guess the fill<small>Predict the percentage before the pour.</small></span><ArrowRight/></button>
       <button className="game" onClick={()=>show('match')}><Target/><span>Fill to 100%<small>Mix countries to match a target area.</small></span><ArrowRight/></button>
     </>}

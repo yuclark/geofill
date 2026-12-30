@@ -1,7 +1,7 @@
 'use client'
 
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
-import {ArrowLeft,ArrowRight,Globe2,Sparkles,Trophy,Waves,X} from 'lucide-react'
+import {ArrowLeft,ArrowRight,Compass,Globe2,Trophy,Waves,X} from 'lucide-react'
 import {clamp} from '../lib/engine'
 
 const STEPS=[
@@ -113,7 +113,7 @@ export default function Onboarding({onClose}){
     }}/>}
     <div ref={cardRef} className="tour-card paper" style={cardStyle}>
       <div className="tour-top">
-        <span className="tour-badge"><Sparkles size={13}/>Quick tour · {step+1} of {STEPS.length}</span>
+        <span className="tour-badge"><Compass size={13}/>Quick tour · {step+1} of {STEPS.length}</span>
         <button className="tour-close" aria-label="Close tour" title="Close tour" onClick={onClose}><X size={16}/></button>
       </div>
       <div className="tour-body" key={current.id}>
