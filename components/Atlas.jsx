@@ -1,30 +1,44 @@
 'use client'
 
-import {useEffect, useRef, useState} from 'react'
-import {Plus,Minus,Scan,Globe2,ArrowRight,PlusCircle} from 'lucide-react'
-import {cameraFor,drawAtlas,drawSelection,locate,makeWorld,screen} from '../lib/cartography'
+import {useEffect, useMemo, useRef, useState} from 'react'
+import {Plus,Minus,Scan,Globe2,ArrowRight,PlusCircle,Search,X,MapPin} from 'lucide-react'
+import {cameraFor,clampY,drawAtlas,drawSelection,locate,makeWorld,minScale,nearestX,screen,wrapX} from '../lib/cartography'
 import {route} from '../lib/route'
 import {area,clamp} from '../lib/engine'
 import {byId} from '../lib/areas'
+import {search} from '../lib/selection'
 import flags from '../lib/flags'
 
+const TINY_PICKS=['VA','MC','SG','MV','SM','MT','LI','LU'].map(id=>byId[id]).filter(Boolean)
+
 function cameraBounds(w,h){
-  const panel=document.querySelector('.panel')
+  const panel=document.querySelector('.panel:not(.is-hidden)')
   if(!panel)return [0,0]
   if(w<=740&&(!matchMedia('(max-height:480px) and (orientation:landscape)').matches||panel.classList.contains('mini')))return [0,Math.min(panel.offsetHeight+16,h*.65)]
   return [panel.offsetWidth+32,0]
 }
 
-export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric,reduced,onPick,viewKey}){
-  const surface=useRef(null), controls=useRef(null)
+export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric,reduced,onPick,viewKey,panelOpen=true}){
+  const surface=useRef(null), controls=useRef(null), searchRef=useRef(null)
   const [tip,setTip]=useState(null)
   const [picked,setPicked]=useState(null)
+  const [query,setQuery]=useState('')
+  const [searchOpen,setSearchOpen]=useState(false)
+  const [activeIndex,setActiveIndex]=useState(0)
   const live=useRef({})
   const selected=[...ids,target].join(',')
+  const matches=useMemo(()=>query.trim()?search(query).slice(0,8):TINY_PICKS,[query])
+  useEffect(()=>{setActiveIndex(0)},[query])
   useEffect(()=>{
-    live.current={progress,result,ids,target,reduced}
+    if(!searchOpen)return
+    const onDown=e=>{if(searchRef.current&&!searchRef.current.contains(e.target))setSearchOpen(false)}
+    document.addEventListener('pointerdown',onDown)
+    return ()=>document.removeEventListener('pointerdown',onDown)
+  },[searchOpen])
+  useEffect(()=>{
+    live.current={progress,result,ids,target,reduced,pickedId:picked?.id||null}
     controls.current?.request()
-  },[progress,result,ids,target,reduced])
+  },[progress,result,ids,target,reduced,picked])
   useEffect(()=>{
     const canvas=surface.current
     const ctx=canvas.getContext('2d')
@@ -54,15 +68,21 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
       move={from:cam,to:next,start:performance.now()}
       dirty=true;setTip(null);setPicked(null);hover=null;request()
     }
+    function keepY(y,k){
+      const [,bottom]=cameraBounds(w,h)
+      return clampY(y,k,h,bottom)
+    }
     function zoom(factor,x=w/2,y=h/2){
-      const k=clamp(cam.k*factor,Math.min(w/365,h/154),4800)
-      const next={x:cam.x+(x-w/2)*(1/cam.k-1/k),y:cam.y+(y-h/2)*(1/cam.k-1/k),k}
-      return next
+      const [,bottom]=cameraBounds(w,h)
+      const k=clamp(cam.k*factor,minScale(h,bottom),4800)
+      return {x:wrapX(cam.x+(x-w/2)*(1/cam.k-1/k)),y:keepY(cam.y+(y-h/2)*(1/cam.k-1/k),k),k}
     }
     const find=(x,y)=>locate(hit,world,cam,w,h,x,y)
     function placeTag(el,item,top){
       const b=item.focus
-      const [x,y]=screen(cam,w,h,[item.center[0],top?b.y:b.y+b.h])
+      const [left]=cameraBounds(w,h)
+      const worldX=nearestX(item.center[0],cam.x+left/(2*cam.k))
+      const [x,y]=screen(cam,w,h,[worldX,top?b.y:b.y+b.h])
       const visible=x>0&&x<w&&y>-5&&y<h+5
       el.style.visibility=visible?'visible':'hidden'
       el.style.left=clamp(x,el.offsetWidth/2+6,w-el.offsetWidth/2-6)+'px'
@@ -76,7 +96,8 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
       if(move){
         const {from,to,start}=move
         const p=motion()?1:1-(1-clamp((now-start)/560))**3
-        cam={x:from.x+(to.x-from.x)*p,y:from.y+(to.y-from.y)*p,k:from.k*(to.k/from.k)**p}
+        const dx=wrapX(to.x-from.x)
+        cam={x:wrapX(from.x+dx*p),y:from.y+(to.y-from.y)*p,k:from.k*(to.k/from.k)**p}
         dirty=true
         if(p>=1)move=null
       }
@@ -91,7 +112,7 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
       ctx.setTransform(dpr,0,0,dpr,0,0)
       ctx.drawImage(base,0,0,w,h)
       const time=motion()?0:now/1000
-      drawSelection(ctx,world,cam,w,h,{ids,target,result,progress,hover,time})
+      drawSelection(ctx,world,cam,w,h,{ids,target,result,progress,hover:hover||live.current.pickedId,time})
       if(ids.length===1)route(ctx,cam,w,h,items[ids[0]],items[target],progress,time)
       last=now
       if(move)request()
@@ -122,7 +143,7 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
           const dx=x-gesture.x,dy=y-gesture.y
           if(Math.hypot(dx,dy)>4)gesture.moved=true
           if(!gesture.moved)return
-          cam={...cam,x:clamp(gesture.cam.x-dx/cam.k,-180,180),y:clamp(gesture.cam.y-dy/cam.k,-73,73)}
+          cam={...cam,x:wrapX(gesture.cam.x-dx/cam.k),y:keepY(gesture.cam.y-dy/cam.k,cam.k)}
         }
         dirty=true;request()
       }else if(e.pointerType!=='touch'){
@@ -151,7 +172,21 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
     function leave(){setTip(null);hover=null;request()}
     const listeners={wheel,pointerdown:down,pointermove:drag,pointerup:up,pointercancel:up,pointerleave:leave}
     for(const [event,fn] of Object.entries(listeners))canvas.addEventListener(event,fn,{passive:false})
-    controls.current={request,focus:()=>fly(fit(false)),world:()=>fly(fit(true)),zoom:n=>fly(zoom(n))}
+    controls.current={request,focus:()=>fly(fit(false)),world:()=>fly(fit(true)),zoom:n=>fly(zoom(n)),findCountry:id=>{
+      const item=items[id]
+      if(!item||!w||!h)return
+      const [left,bottom]=cameraBounds(w,h)
+      const next=cameraFor(world,[id],w,h,left,bottom)
+      fly(next)
+      const [sx,sy]=screen(next,w,h,[nearestX(item.center[0],next.x),item.center[1]])
+      setPicked({id,x:clamp(sx+18,Math.min(w-267,left+12),w-267),y:clamp(sy-60,64,h-bottom-130)})
+    },clamp:()=>{
+      if(!cam||!h)return
+      const [,bottom]=cameraBounds(w,h)
+      const k=Math.max(cam.k,minScale(h,bottom))
+      const y=clampY(cam.y,k,h,bottom)
+      if(k!==cam.k||y!==cam.y){cam={...cam,y,k};dirty=true;request()}
+    }}
     const observer=new ResizeObserver(resize)
     observer.observe(canvas);resize()
     return ()=>{
@@ -161,10 +196,51 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
     }
   },[atlas,reliefUrl])
   useEffect(()=>{controls.current?.focus()},[selected,viewKey,result.ratio>1])
+  useEffect(()=>{controls.current?.clamp?.()},[panelOpen])
+  function jumpTo(id){
+    setSearchOpen(false)
+    setQuery('')
+    controls.current?.findCountry(id)
+  }
+  function quickPick(type,id){
+    onPick(type,id)
+    setSearchOpen(false)
+    setQuery('')
+    setPicked(null)
+  }
   return <section className="atlas" aria-label="Interactive map">
     <canvas ref={surface} aria-label="Drag to pan, scroll to zoom, or select countries from the panel."/>
     {[[ids[0],'origin-tag'],[target,'target-tag']].map(([id,role])=>
       <div key={role} className={'tag '+role}><img src={flags[id]} alt=""/>{byId[id].name}</div>)}
+    <div ref={searchRef} className={'map-search'+(searchOpen?' open':'')}>
+      <label className="map-search-box paper">
+        <Search size={16}/>
+        <input type="search" value={query} placeholder="Find any country on map…" aria-label="Find a country on the map"
+          onFocus={()=>setSearchOpen(true)}
+          onChange={e=>{setQuery(e.target.value);setSearchOpen(true)}}
+          onKeyDown={e=>{
+            if(e.key==='Escape'){setSearchOpen(false);e.currentTarget.blur()}
+            else if(e.key==='ArrowDown'&&matches.length){e.preventDefault();setActiveIndex(i=>(i+1)%matches.length)}
+            else if(e.key==='ArrowUp'&&matches.length){e.preventDefault();setActiveIndex(i=>(i-1+matches.length)%matches.length)}
+            else if(e.key==='Enter'&&matches.length){e.preventDefault();jumpTo(matches[activeIndex]?.id||matches[0].id)}
+          }}/>
+        {query&&<button type="button" className="map-search-clear" aria-label="Clear search" onClick={()=>{setQuery('');setSearchOpen(true)}}><X size={14}/></button>}
+      </label>
+      {searchOpen&&<div className="map-search-menu paper" role="listbox" aria-label="Country search results">
+        {!query.trim()&&<div className="map-search-label"><MapPin size={12}/>Small &amp; hard-to-click countries</div>}
+        {matches.length?matches.map((c,idx)=><div key={c.id} className={'map-search-row'+(idx===activeIndex?' active':'')} role="option" aria-selected={idx===activeIndex}>
+          <button type="button" className="map-search-hit" onClick={()=>jumpTo(c.id)} title={'Fly to '+c.name}>
+            <img src={flags[c.id]} alt=""/>
+            <span><b>{c.name}</b><small>{area(c[metric])}</small></span>
+          </button>
+          <div className="map-search-acts">
+            <button type="button" title={'Pour from '+c.name} onClick={()=>quickPick('from',c.id)}>From</button>
+            <button type="button" title={'Add '+c.name} disabled={ids.includes(c.id)||c.id===target} onClick={()=>quickPick('add',c.id)}>+</button>
+            <button type="button" title={'Fill into '+c.name} onClick={()=>quickPick('to',c.id)}>Into</button>
+          </div>
+        </div>):<div className="map-search-empty">No matching countries</div>}
+      </div>}
+    </div>
     <div className="map-tools">
       <div><button title="Zoom in" onClick={()=>controls.current.zoom(1.6)}><Plus/></button>
         <button title="Zoom out" onClick={()=>controls.current.zoom(.625)}><Minus/></button></div>
