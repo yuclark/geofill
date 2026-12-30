@@ -131,11 +131,21 @@ export default function Atlas({atlas,reliefUrl,satelliteUrl='/satellite.webp',id
         return next
       }
       // Keep both flag labels below the search tools in portrait mode.
-      const top=!all&&w<=740&&!left&&!live.current.cinematic?Math.min(82,Math.max(0,h-bottom-180)):0
-      const next=cameraFor(world,all?[]:[...ids,target].filter(Boolean),w,h-top,left,bottom)
-      if(top){
-        next.k=Math.max(next.k,minScale(h,bottom))
-        next.y=clampY(next.y-top/(2*next.k),next.k,h,bottom)
+      const top=!all&&w<=740&&!left&&!live.current.cinematic?Math.min(92,Math.max(0,h-bottom-180)):0
+      function frameFor(selection){
+        const next=cameraFor(world,selection,w,h-top,left,bottom)
+        if(top){
+          next.k=Math.max(next.k,minScale(h,bottom))
+          next.y=clampY(next.y-top/(2*next.k),next.k,h,bottom)
+        }
+        return next
+      }
+      const next=frameFor(all?[]:[...ids,target].filter(Boolean))
+      // A distant third country can put both primary countries off-screen
+      // at the pole-to-pole zoom limit on portrait displays.
+      if(!all&&ids.length>1&&target){
+        const outside=id=>Math.abs(nearestX(items[id].center[0],next.x)-next.x)*next.k>w/2-20
+        if(outside(target)||outside(ids[0]))return frameFor([ids[0],target])
       }
       return next
     }
@@ -202,7 +212,15 @@ export default function Atlas({atlas,reliefUrl,satelliteUrl='/satellite.webp',id
         drawOverlay(ctx,overlay,cam,w,h,items[target])
       }else{
         drawSelection(ctx,world,cam,w,h,{ids,target,result,progress,hover:hover||live.current.pickedId,time,style})
-        if(ids.length===1&&target&&items[ids[0]]&&items[target])route(ctx,cam,w,h,items[ids[0]],items[target],progress,time)
+        if(ids.length&&target&&items[target]){
+          let amount=result.source*progress
+          const active=result.parts?.find(part=>{
+            amount-=part.value
+            return amount<=0
+          })??result.parts?.at(-1)
+          const from=items[active?.id??ids[0]]
+          if(from&&(ids.length===1||progress<1))route(ctx,cam,w,h,from,items[target],progress,time,result.metric==='population',active?.color)
+        }
       }
       last=now
       if(move)request()
