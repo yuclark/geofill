@@ -1,7 +1,7 @@
 import {notFound} from 'next/navigation'
 import {byId} from '../../../../lib/areas'
 import {area, percent} from '../../../../lib/engine'
-import {metadataFor, pourPath, profilePath, regions} from '../../../../lib/learn'
+import {metadataFor, placeName, pourPath, profilePath, regions} from '../../../../lib/learn'
 import s from '../../learn.module.css'
 
 export function generateStaticParams() {
@@ -17,7 +17,7 @@ function getRegion({slug}) {
 export async function generateMetadata({params}) {
   const {name, slug, members, focus} = getRegion(await params)
   return metadataFor('/learn/regions/' + slug, `${byId[focus].name} vs ${name} by area`,
-    `Compare ${byId[focus].name} with its neighbors across ${name}. Explore total areas for ${members.length} countries and try each comparison on an equal-area map.`)
+    `Compare ${placeName(focus)} with its neighbors in ${name}. Explore total areas for ${members.length} countries and try each comparison on an equal-area map.`)
 }
 
 export default async function Region({params}) {
@@ -26,10 +26,10 @@ export default async function Region({params}) {
   const total = members.reduce((sum, item) => sum + item.total, 0)
   return <>
     <h1>{name} by area</h1>
-    <p>{base.name} ranks {members.indexOf(base) + 1} of the {members.length} countries shown and accounts for {percent(base.total / total)} of their combined {area(total)}.</p>
+    <p>{placeName(focus, true)} ranks {members.indexOf(base) + 1} of the {members.length} countries shown and accounts for {percent(base.total / total)} of their combined {area(total)}.</p>
     <section>
       <h2>{base.name} vs the region</h2>
-      <p>Each bar shows total area relative to {members[0].name}. Choose a percentage to pour {base.name} into that country.</p>
+      <p>Each bar shows total area relative to {members[0].name}. Choose a percentage to pour {placeName(focus)} into that country.</p>
       <div className={s.tool}>
         {members.map(({id, name, total}) => <div className={s.bar} key={id} data-base={id === focus}>
           <div>

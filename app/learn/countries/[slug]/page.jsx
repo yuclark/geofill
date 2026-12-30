@@ -2,7 +2,7 @@ import {notFound} from 'next/navigation'
 import {byId, countries} from '../../../../lib/areas'
 import {area, number, ratioText} from '../../../../lib/engine'
 import {slugById, idBySlug} from '../../../../lib/seo'
-import {density, largest, nearest, metadataFor, profilePath, rank, values, year} from '../../../../lib/learn'
+import {density, largest, nearest, metadataFor, placeName, profilePath, rank, values, year} from '../../../../lib/learn'
 import Compare from '../../../../components/learn/Compare'
 import Sources from '../../../../components/learn/Sources'
 import s from '../../learn.module.css'
@@ -19,7 +19,7 @@ function country({slug}) {
 export async function generateMetadata({params}) {
   const {id, name, total, land} = country(await params)
   return metadataFor(profilePath(id), `${name} size, area and nearest countries by size`,
-    `${name} covers ${area(total)}, including ${area(land)} of land. Compare its size with ${nearest(id)[0].name} and other places${values[id] ? ` and explore its ${year} population density` : ''}.`)
+    `${placeName(id, true)} covers ${area(total)}, including ${area(land)} of land. Compare its size with ${placeName(nearest(id)[0].id)} and other places${values[id] ? ` and explore its ${year} population density` : ''}.`)
 }
 
 export default async function Profile({params}) {
@@ -27,7 +27,7 @@ export default async function Profile({params}) {
   const peers = nearest(id)
   return <>
     <h1>{name}</h1>
-    <p>At {area(total)}, {name} is closest in total area to <a href={profilePath(peers[0].id)}>{peers[0].name}</a>. The difference is {area(Math.abs(peers[0].total - total))}.</p>
+    <p>At {area(total)}, {placeName(id)} is closest in total area to <a href={profilePath(peers[0].id)}>{placeName(peers[0].id)}</a>. The difference is {area(Math.abs(peers[0].total - total))}.</p>
     <dl className={s.facts}>
       <div><dt>Total area</dt><dd>{area(total)}</dd></div>
       <div><dt>Land area</dt><dd>{area(land)}</dd></div>

@@ -4,7 +4,7 @@ import {useState} from 'react'
 import {ArrowRight} from 'lucide-react'
 import {byId, countries} from '../../lib/areas'
 import {number, percent, ratioText, area} from '../../lib/engine'
-import {density, pourPath, profilePath, values} from '../../lib/learn'
+import {density, placeName, pourPath, profilePath, values} from '../../lib/learn'
 import s from '../../app/learn/learn.module.css'
 
 export default function Compare({origin, initialTarget, population = false}) {
@@ -36,8 +36,8 @@ export default function Compare({origin, initialTarget, population = false}) {
         <span><i style={{width: percent(sizes[i] / Math.max(...sizes))}}/></span>
         {population && <small>{number(values[id])} people ÷ {area(land)} of land</small>}
       </div>)}
-      <p>{measure} in {items[0].name} is <strong>{percent(ratio)}</strong> of the figure for {items[1].name}.</p>
-      {population && <p>{values[from] > values[to] ? items[0].name : items[1].name} has more people overall. {sizes[0] > sizes[1] ? items[0].name : items[1].name} has more people per square kilometre of land.</p>}
+      <p>{measure} in {placeName(from)} is <strong>{percent(ratio)}</strong> of the figure for {placeName(to)}.</p>
+      {population && <p>{placeName(values[from] > values[to] ? from : to, true)} has more people overall. {placeName(sizes[0] > sizes[1] ? from : to, true)} has more people per square kilometre of land.</p>}
     </div>
     <a className={s.action} href={pourPath(from, to, population ? 'population' : 'total')}>
       {population ? 'Pour by population' : 'Pour by total area'} <ArrowRight aria-hidden="true"/>
