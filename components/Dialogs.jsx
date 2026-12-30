@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
-import {Check,Plus,X,Search,Waves,Target,ArrowRight,ArrowLeft} from 'lucide-react'
+import {Check,Plus,X,Search,Waves,Target,ArrowRight,ArrowLeft,Sparkles} from 'lucide-react'
 import {byId,countries} from '../lib/areas'
 import {area,compare,number,percent} from '../lib/engine'
 import {pick,sample,search} from '../lib/selection'
@@ -82,12 +82,13 @@ function Challenge({dialog,pair,close,refresh}){
   </>
 }
 
-function Guide(){
+function Guide({startTour}){
   return <>
     <p>Pick a country to pour from and one to fill. Each drop represents area, measured in square kilometres. Total area includes inland water. Land area excludes it.</p>
     <p>Click any country on the map, or search by selecting a country name in the panel. Drag to move, pinch or scroll to zoom. Use <b>Combine</b> to mix countries.</p>
     <p>On the map, the target stays full when it overflows. Open <b>Compare</b> to see the extra copies. More than ten containers are grouped with a multiplier. Close-ups are sized individually, with distant small islands sometimes omitted.</p>
     <p>Country boundaries and relief by <a href="https://naturalearthdata.com" rel="noreferrer" target="_blank">Natural Earth</a>. Areas adapted from <a href="https://en.wikipedia.org/wiki/List_of_countries_and_dependencies_by_area" rel="noreferrer" target="_blank">Wikipedia contributors</a> (CC BY-SA 4.0), the World Bank and the World Factbook. Flags by Flagpedia. Boundaries and area estimates vary by source.</p>
+    {startTour&&<button className="secondary wide" onClick={startTour}><Sparkles size={16}/>Replay quick tour</button>}
   </>
 }
 
@@ -113,7 +114,7 @@ export default function Dialogs(props){
       <button aria-label="Close" onClick={close}><X/></button>
     </div>
     {['from','to','add'].includes(dialog)&&<Countries {...props}/>}
-    {dialog==='help'&&<Guide/>}
+    {dialog==='help'&&<Guide startTour={props.startTour}/>}
     {dialog==='share'&&<Share {...props}/>}
     {dialog==='games'&&<>
       <button className="game" onClick={()=>show('guess')}><Waves/><span>Guess the fill<small>Predict the percentage before the pour.</small></span><ArrowRight/></button>
