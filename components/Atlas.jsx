@@ -26,7 +26,7 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
   const [searchOpen,setSearchOpen]=useState(false)
   const [activeIndex,setActiveIndex]=useState(0)
   const live=useRef({})
-  const selected=[...ids,target].join(',')
+  const selected=[...ids,target].filter(Boolean).join(',')
   const matches=useMemo(()=>query.trim()?search(query).slice(0,8):TINY_PICKS,[query])
   useEffect(()=>{setActiveIndex(0)},[query])
   useEffect(()=>{
@@ -56,7 +56,7 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
     relief.src=reliefUrl
     const fit=all=>{
       const {ids,target}=live.current
-      return cameraFor(world,all?[]:[...ids,target],w,h,...cameraBounds(w,h))
+      return cameraFor(world,all?[]:[...ids,target].filter(Boolean),w,h,...cameraBounds(w,h))
     }
     const resize=()=>{
       w=canvas.clientWidth;h=canvas.clientHeight;dpr=Math.min(devicePixelRatio,2)
@@ -79,6 +79,8 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
     }
     const find=(x,y)=>locate(hit,world,cam,w,h,x,y)
     function placeTag(el,item,top){
+      if(!el)return
+      if(!item){el.style.visibility='hidden';return}
       const b=item.focus
       const [left]=cameraBounds(w,h)
       const worldX=nearestX(item.center[0],cam.x+left/(2*cam.k))
@@ -104,8 +106,9 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
       if(dirty){
         const bg=base.getContext('2d')
         bg.setTransform(dpr,0,0,dpr,0,0)
-        drawAtlas(bg,world,cam,w,h,[...ids,target],relief.naturalWidth?relief:null)
-        const first=items[ids[0]],dest=items[target],above=first.center[1]<dest.center[1]
+        drawAtlas(bg,world,cam,w,h,[...ids,target].filter(Boolean),relief.naturalWidth?relief:null)
+        const first=ids[0]?items[ids[0]]:null, dest=target?items[target]:null
+        const above=first&&dest?first.center[1]<dest.center[1]:true
         placeTag(names[0],first,above);placeTag(names[1],dest,!above)
         dirty=false
       }
@@ -113,7 +116,7 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
       ctx.drawImage(base,0,0,w,h)
       const time=motion()?0:now/1000
       drawSelection(ctx,world,cam,w,h,{ids,target,result,progress,hover:hover||live.current.pickedId,time})
-      if(ids.length===1)route(ctx,cam,w,h,items[ids[0]],items[target],progress,time)
+      if(ids.length===1&&target&&items[ids[0]]&&items[target])route(ctx,cam,w,h,items[ids[0]],items[target],progress,time)
       last=now
       if(move)request()
     }
@@ -211,7 +214,7 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
   return <section className="atlas" aria-label="Interactive map">
     <canvas ref={surface} aria-label="Drag to pan, scroll to zoom, or select countries from the panel."/>
     {[[ids[0],'origin-tag'],[target,'target-tag']].map(([id,role])=>
-      <div key={role} className={'tag '+role}><img src={flags[id]} alt=""/>{byId[id].name}</div>)}
+      <div key={role} className={'tag '+role}>{id&&byId[id]&&<><img src={flags[id]} alt=""/>{byId[id].name}</>}</div>)}
     <div ref={searchRef} className={'map-search'+(searchOpen?' open':'')}>
       <label className="map-search-box paper">
         <Search size={16}/>

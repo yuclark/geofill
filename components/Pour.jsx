@@ -178,6 +178,14 @@ export function Vessel({ids,result,progress,source=false,reduced,scrollable=fals
 }
 
 export default function Pour({ids,target,progress,result,reduced}){
+  if(!ids.length||!target||!byId[ids[0]]||!byId[target]){
+    return <section className="pour pour-empty">
+      <div className="paper">
+        <h2>No countries selected</h2>
+        <p>Pick a source and destination country in the panel, or click <b>Random</b> to compare silhouettes side by side.</p>
+      </div>
+    </section>
+  }
   const name=ids.length===1?byId[ids[0]].name:ids.length+' countries'
   const total=copyCount(result)
   return <section className="pour">
