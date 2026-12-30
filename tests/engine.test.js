@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {compare, vessels, measure, silhouette, percent} from '../public/engine.js'
-import {countries} from '../public/areas.js'
+import {compare, vessels, measure, silhouette, percent} from '../lib/engine.js'
+import {countries} from '../lib/areas.js'
 import atlas from '../public/atlas.json' with {type:'json'}
 
 test('Philippines and Mongolia, including the sixth container',()=>{
@@ -43,3 +43,4 @@ test('all countries have measurable geometry and consistent areas',()=>{
 test('even the smallest percentage stays readable without rounding to zero',()=>{
   assert.equal(percent(compare(['VA'],'RU').ratio),'0.0000026%')
 })
+

@@ -1,14 +1,24 @@
 {
   "name": "geofill",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node server.js",
-    "test": "node --test",
-    "build": "node scripts/offline.js"
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "lucide-react": "1.96.0"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "0.1.80"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12"
   }
 }
