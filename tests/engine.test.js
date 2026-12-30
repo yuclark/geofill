@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {compare, vessels, copyCount, copyFill, gridLayout, MAX_SCROLL_HEIGHT, measure, silhouette, percent} from '../lib/engine.js'
+import {POPULAR_PAIRS, pairSlug, parsePairSlug, describePair, homeJsonLd, pairJsonLd} from '../lib/seo.js'
 import {countries} from '../lib/areas.js'
 import atlas from '../public/atlas.json' with {type:'json'}
 
@@ -74,4 +75,18 @@ test('exact copy layout handles 1,000 copies directly and 35M copies via virtual
   const mtTotal=copyCount(malta)
   assert.ok(malta.fraction>0&&mtTotal===malta.full+1)
   assert.ok(Math.abs(copyFill(mtTotal-1,mtTotal,malta,1)-malta.fraction)<1e-9)
+})
+
+test('SEO slugs, popular pairs, and JSON-LD structured data stay valid',()=>{
+  assert.ok(POPULAR_PAIRS.length>=50)
+  for(const [a,b] of POPULAR_PAIRS){
+    const slug=pairSlug(a,b)
+    assert.deepEqual(parsePairSlug(slug),{from:a,to:b})
+    const info=describePair(a,b)
+    assert.ok(info.headline.length>10&&info.summary.length>30)
+  }
+  assert.equal(parsePairSlug('philippines-vs-philippines'),null)
+  assert.equal(parsePairSlug('not-a-real-slug'),null)
+  assert.equal(homeJsonLd().length,2)
+  assert.equal(pairJsonLd('PH','MN').length,2)
 })
