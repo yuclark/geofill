@@ -32,7 +32,19 @@ No tokens or external map server are needed. All terrain, flags and boundary dat
 - Pan endlessly east or west across the wrapping globe and zoom by scrolling or pinching. Use the top-right map search bar to jump straight to tiny countries like Vatican City, Monaco, or Singapore.
 - Click a country to use it as a source or destination or add it to a mixture. Hide or minimize the floating panel anytime for a full-screen map. Swap exchanges the first source with the destination. Choose total or land area and use the playback controls to replay, pause or scrub.
 - Compare renders exact individual silhouettes—over a thousand at a glance with Retina sprite caching, and smoothly scrollable virtualized grids for massive multi-million ratios.
-- Challenges includes percentage guessing and a multiple-country fill target. Share generates a PNG, text, or a URL for the current host. Localhost links require a local copy of the running app.
+- **True size** places the first source outline over the destination at the same projected scale. Drag or tap to move it, use the rotation slider, or focus the map and press the arrow keys. [Map controls and imagery credits](docs/map-styles.md) explain the layers, flags and projection.
+
+Choose **Population** in the measurement picker to compare midyear 2023 estimates with animated dots. Dots show proportions, not residential locations. [Sources and coverage](SOURCES.md) list the six places without estimates. Use **Explorer settings** to switch area units, enable sound, choose dark mode or start a cinematic replay. One football pitch represents 105 × 68 metres.
+
+When combining countries, colors identify each contribution. After the pour, try a suggested addition or another target. On phones, swipe up on the handle for suggestions, swipe down to collapse the sheet, and swipe across the result to move through history. History and bookmarks stay on the device.
+
+**Challenges** includes a daily percentage guess that changes at midnight UTC. Sharing its score leaves out the countries and answer. [Learn](https://geofill-two.vercel.app/learn) includes profiles, size rankings, population density, projections, regional comparisons, quizzes and classroom activities.
+
+**Share** generates a PNG, a personalized comparison link, embed code and a six-second portrait video on browsers with canvas recording support. The video format depends on the browser. Phone sharing uses the system share sheet where available. Localhost links require a local copy of the running app.
+
+## Install and use offline
+
+After the first successful online load in production, GeoFill caches the home page, atlas, relief and supporting assets. Use your browser's install or Add to Home Screen option, or the install action in Explorer settings when offered. Population and satellite data load on demand. Open each layer while online before using it offline. Lessons, shared previews and embeds require a connection.
 
 ## Geography
 
@@ -42,4 +54,4 @@ See [SOURCES.md](SOURCES.md) for attribution, approximations, and terrain rebuil
 
 ## Portable preview
 
-Run `npm run portable` to bundle the same React interface and map assets into `dist/GeoFill.html`. Open that file directly in a browser without a server. The offline build supports PNG export and copying results, with URL sharing reserved for the hosted app.
+Run `npm run portable` to bundle the same React interface and map assets into `dist/GeoFill.html`. Open that file directly in a browser without a server. The standalone file includes population data and the satellite layer. PNG and supported video exports work locally. Links and embeds require the hosted app.
