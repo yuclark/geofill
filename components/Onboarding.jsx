@@ -84,11 +84,19 @@ export default function Onboarding({onClose}){
   },[onClose])
 
   const cardW=Math.min(368,viewport.w-24)
-  const margin=20
-  const maxTop=Math.max(16,viewport.h-cardH-margin)
-  const minTop=Math.min(84,maxTop)
+  const margin=viewport.w<=740?14:20
+  const maxTop=Math.max(12,viewport.h-cardH-margin)
+  const minTop=Math.min(viewport.w<=740?12:84,maxTop)
   let cardStyle
-  if(viewport.w<=740||!rect){
+  if(viewport.w<=740){
+    const left=(viewport.w-cardW)/2
+    let top=clamp((viewport.h-cardH)/2,12,maxTop)
+    if(rect){
+      if(current.id==='pour'&&rect.top>cardH+24)top=clamp(rect.top-cardH-14,12,maxTop)
+      else if(current.id!=='pour')top=clamp(rect.top+rect.height+14,12,maxTop)
+    }
+    cardStyle={left,top,width:cardW}
+  }else if(!rect){
     cardStyle={left:(viewport.w-cardW)/2,top:clamp((viewport.h-cardH)/2,16,maxTop),width:cardW}
   }else if(current.id==='pour'){
     cardStyle={left:clamp(rect.left+rect.width+20,16,viewport.w-cardW-16),top:clamp(rect.top,minTop,maxTop),width:cardW}
