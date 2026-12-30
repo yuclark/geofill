@@ -201,13 +201,15 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
     const id=from?ids[0]:target
     const title=from?sourceName:destName
     const filled=from?hasSource:hasTarget
+    const value=from?result.source:result.target
+    const measurement=ready?result.format(value):'—'
     return <div className={'slot '+(from?'src':'dest')}>
       <div className="slot-head"><span>{from?'Pour from':'Fill into'}</span>
         {from&&<button className="add" aria-label="Combine countries" onClick={()=>show('add')} title="Combine countries"><Plus size={15}/>{ids.length>1?'Edit':'Combine'}</button>}
       </div>
       <button className={'picker'+(filled?'':' empty')} onClick={()=>show(from?'from':'to')} aria-label={(from?'Source country, ':'Destination country, ')+title}>
         {filled?<Flag id={id}/>:<span className="flag flag-empty" aria-hidden="true">+</span>}
-        <span><b>{title}</b><small>{filled?ready?result.format(from?result.source:result.target):'—':(from?'Choose a country to pour':'Choose a country to fill')}</small></span><ChevronDown size={17}/>
+        <span><b>{title}</b><small title={filled?measurement:undefined}>{filled?people&&ready?measurement.replace(/ (people|person)$/,''):measurement:(from?'Choose a country to pour':'Choose a country to fill')}</small></span><ChevronDown size={17}/>
       </button>
 
     </div>
@@ -283,7 +285,7 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
             <div className="track">
               <input type="range" aria-label="Pour progress" min="0" max="1000" value={Math.round(progress*1000)}
                 style={{'--p':progress*100+'%'}} onChange={e=>{setPlaying(false);scrub(Number(e.target.value)/1000)}}/>
-              <div><span>{result.format(progress*result.source)} poured</span><button title="Playback speed" onClick={()=>setSpeed(speed===1?1.5:speed===1.5?2:speed===2 ? .5 : 1)}>{speed}×</button></div>
+              <div><span>{result.format(progress*result.source)} {people?'transferred':'poured'}</span><button title="Playback speed" onClick={()=>setSpeed(speed===1?1.5:speed===1.5?2:speed===2 ? .5 : 1)}>{speed}×</button></div>
             </div>
           </>:<div className="readout-empty">
             <b>{!ready?'Population data needed':isEmpty?'Selection cleared':'Choose another country'}</b>

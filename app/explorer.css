@@ -115,3 +115,15 @@
   .stage .panel.expanded{height:min(69dvh,525px)}
   .stage:not(.panel-closed,.panel-mini) figure>div{height:clamp(106px,calc(100dvh - var(--sheet) - 294px),30dvh)}
 }
+@media(max-width:740px){
+  .track div span{max-width:46vw;text-overflow:ellipsis;overflow:hidden}
+  .panel .picker small{font-variant-numeric:tabular-nums}
+  .stage .panel:not(.mini):has(.data-year){max-height:min(51dvh,382px)}
+  .stage .panel.expanded:has(.data-year){max-height:calc(100% - 75px)}
+  .stage:has(.atlas .target-tag small) .credit-bar{display:none}
+}
+@media(max-width:370px){
+  .panel .picker .flag{width:20px;height:15px}
+  .panel .picker{gap:4px}
+  .panel .picker small{font-size:10px}
+}
