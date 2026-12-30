@@ -177,10 +177,11 @@ export default function Atlas({atlas,reliefUrl,satelliteUrl='/satellite.webp',id
       const worldX=nearestX(item.center[0],cam.x+left/(2*cam.k))
       const [x,y]=screen(cam,w,h,[worldX,top?b.y:b.y+b.h])
       const topEdge=top?y-8-el.offsetHeight:y+8
-      const visible=x>left&&x<w&&topEdge>=(w<=740&&!left?55:0)&&topEdge+el.offsetHeight<=h-bottom
+      const toolbar=w<=740&&!left?58:0
+      const visible=x>left&&x<w&&topEdge+el.offsetHeight>toolbar&&topEdge+el.offsetHeight<=h-bottom
       el.style.visibility=visible?'visible':'hidden'
       el.style.left=clamp(x,el.offsetWidth/2+6,w-el.offsetWidth/2-6)+'px'
-      el.style.top=(top?y-8:y+8)+'px'
+      el.style.top=(Math.max(toolbar,topEdge)+(top?el.offsetHeight:0))+'px'
       el.classList.toggle('above',top)
     }
     function draw(now){

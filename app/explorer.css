@@ -120,7 +120,7 @@
   .panel .picker small{font-variant-numeric:tabular-nums}
   .stage .panel:not(.mini):has(.data-year){max-height:min(51dvh,382px)}
   .stage .panel.expanded:has(.data-year){max-height:calc(100% - 75px)}
-  .stage:has(.atlas .target-tag small) .credit-bar{display:none}
+  .stage .credit-bar{display:none}
 }
 @media(max-width:370px){
   .panel .picker .flag{width:20px;height:15px}
