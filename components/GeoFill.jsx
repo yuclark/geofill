@@ -1,24 +1,28 @@
 'use client'
 
 import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react'
-import {Map as MapIcon, Shapes,Trophy,Share2,Settings2,History,Bookmark,BookOpen,ChevronDown,Plus,Shuffle,ArrowDownUp,RotateCcw,Pause,Play,Minimize2,Expand,Layers,ArrowRightLeft,X,PanelLeftOpen,Eraser} from 'lucide-react'
+import {Map as MapIcon, Shapes,LayoutGrid,GitBranch,Crown,Trophy,Share2,Settings2,History,Bookmark,BookOpen,ChevronDown,Plus,Shuffle,ArrowDownUp,RotateCcw,Pause,Play,Minimize2,Expand,Layers,ArrowRightLeft,X,PanelLeftOpen,Eraser,Wand2} from 'lucide-react'
 import {byId} from '../lib/areas'
 import {percent,ratioText} from '../lib/engine'
 import {loadAtlas} from '../lib/liquid'
 import {initial,decodePair,pick} from '../lib/selection'
 import {makeComparison,suggestions,surprise} from '../lib/comparison'
+import {populationAtYear} from '../lib/empires'
 import {useLibrary,Mix,Suggestions} from './Explorer'
 import useSheet from './useSheet'
 import {usePlaybackEffects} from './usePlaybackEffects'
 import useInstall from './useInstall'
 import Atlas from './Atlas'
 import Pour,{Flag,Vessel} from './Pour'
+import PackView from './PackView'
+import CascadeView from './CascadeView'
+import EmpiresExplorer,{PopulationTimeBar} from './EraPanel'
 import Dialogs from './Dialogs'
 import Onboarding from './Onboarding'
 
 const TOUR_KEY='geofill:onboarded'
 
-export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relief.webp',initialPair,embedded=false,bundledPopulation,satelliteUrl}={}){
+export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relief.webp',initialPair,embedded=false,bundledPopulation,bundledPopHistory,satelliteUrl}={}){
   const fallback=initialPair||initial
   const [pair,setPair]=useState(fallback)
   const {ids,target,metric}=pair
@@ -32,10 +36,14 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
   const [cinema,setCinema]=useState(false)
   const [prefs,setPrefs]=useState({unit:'km',dark:false,sound:false})
   const [population,setPopulation]=useState(bundledPopulation)
+  const [popHistory,setPopHistory]=useState(bundledPopHistory||null)
+  const [popYear,setPopYear]=useState(2023)
+  const [wantPopulation,setWantPopulation]=useState(false)
   const [dataError,setDataError]=useState(false)
   const people=metric==='population'
   const [retry,setRetry]=useState(0)
   const fullScreen=cinema||embedded
+  const showPanel=!fullScreen&&mode!=='empires'
   const install=useInstall(embedded||!!bundledAtlas)
   const [panelOpen,setPanelOpen]=useState(true)
   const [tour,setTour]=useState(false)
@@ -47,19 +55,23 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
   const current=useRef(1)
   const navRef=useRef(null)
   const tabRefs=useRef({})
-  const result=useMemo(()=>makeComparison(pair,population,prefs.unit),[pair,population,prefs.unit])
+  const activePopulation=useMemo(()=>{
+    if(popHistory&&popYear!==2023)return populationAtYear(popHistory,popYear)
+    return population
+  },[population,popHistory,popYear])
+  const result=useMemo(()=>makeComparison(pair,activePopulation,prefs.unit),[pair,activePopulation,prefs.unit])
   const options=useMemo(()=>suggestions(pair,result),[pair,result])
-  const ready=!result.missing.length&&(!people||!!population)
+  const ready=!result.missing.length&&(!people||!!activePopulation)
   const library=useLibrary(pair,!!atlas&&ready&&!embedded)
-  const fx=usePlaybackEffects({playing:ready&&playing&&!dialog&&!tour,progress,result,reduced,sound:prefs.sound})
+  const fx=usePlaybackEffects({playing:ready&&playing&&!dialog&&!tour&&(mode==='map'||mode==='compare'),progress,result,reduced,sound:prefs.sound})
   function move(direction){
     const index=library.index-direction
     if(library.recent[index]){
       library.setIndex(index)
       refresh(library.recent[index])
-    }else if(direction>0)refresh(surprise(pair,population))
+    }else if(direction>0)refresh(surprise(pair,activePopulation))
   }
-  const sheet=useSheet(panelOpen,step,setStep,move,fullScreen)
+  const sheet=useSheet(panelOpen,step,setStep,move,!showPanel)
   function change(key,value){
     if(key==='sound'&&value)fx.enable()
     const next={...prefs,[key]:value}
@@ -72,7 +84,7 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
     scrub(0)
     setPlaying(true)
   }
-  const activeTab=['games','guess','match','daily'].includes(dialog)?'games':mode
+  const activeTab=['games','guess','match','daily','higher-lower','solver'].includes(dialog)?'games':mode
 
   function scrub(fraction){
     current.current=fraction
@@ -80,7 +92,7 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
   }
   function refresh(next){
     setPair(next)
-    const ready=next.ids.length>0&&Boolean(next.target)&&!makeComparison(next,population).missing.length
+    const ready=next.ids.length>0&&Boolean(next.target)&&!makeComparison(next,activePopulation).missing.length
     if(ready&&!reduced&&atlas){scrub(0);setPlaying(true)}
     else {scrub(ready?1:0);setPlaying(false)}
   }
@@ -119,7 +131,7 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
   },[bundledAtlas])
 
   useEffect(()=>{
-    if(!people||population)return
+    if((!people&&!wantPopulation)||population)return
     const controller=new AbortController()
     setDataError(false)
     fetch('/population.json',{signal:controller.signal}).then(response=>{
@@ -130,7 +142,20 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
       if(!controller.signal.aborted)setPopulation(data)
     }).catch(()=>{if(!controller.signal.aborted)setDataError(true)})
     return ()=>controller.abort()
-  },[people,population,retry])
+  },[people,wantPopulation,population,retry])
+
+  useEffect(()=>{
+    if(!people||popHistory||embedded)return
+    const controller=new AbortController()
+    fetch('/population-history.json',{signal:controller.signal}).then(response=>{
+      if(!response.ok)throw Error()
+      return response.json()
+    }).then(data=>{
+      if(!data?.years||!data.series)throw Error()
+      if(!controller.signal.aborted)setPopHistory(data)
+    }).catch(()=>{})
+    return ()=>controller.abort()
+  },[people,popHistory,embedded])
 
   useEffect(()=>{
     if(people&&population&&ready&&atlas&&result.source&&result.target){
@@ -205,7 +230,9 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
     const measurement=ready?result.format(value):'—'
     return <div className={'slot '+(from?'src':'dest')}>
       <div className="slot-head"><span>{from?'Pour from':'Fill into'}</span>
-        {from&&<button className="add" aria-label="Combine countries" onClick={()=>show('add')} title="Combine countries"><Plus size={15}/>{ids.length>1?'Edit':'Combine'}</button>}
+        {from
+          ?<button className="add" aria-label="Combine countries" onClick={()=>show('add')} title="Combine countries"><Plus size={15}/>{ids.length>1?'Edit':'Combine'}</button>
+          :hasTarget&&<button className="add" aria-label="Fill destination automatically" onClick={()=>show('solver')} title="Auto-solve countries to match this destination"><Wand2 size={14}/>Auto-fill</button>}
       </div>
       <button className={'picker'+(filled?'':' empty')} onClick={()=>show(from?'from':'to')} aria-label={(from?'Source country, ':'Destination country, ')+title}>
         {filled?<Flag id={id}/>:<span className="flag flag-empty" aria-hidden="true">+</span>}
@@ -227,6 +254,9 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
       <nav ref={navRef} aria-label="Explore">
         <button ref={el=>{tabRefs.current.map=el}} aria-pressed={activeTab==='map'} onClick={()=>{show(null);setMode('map')}}><MapIcon/>Map</button>
         <button ref={el=>{tabRefs.current.compare=el}} aria-pressed={activeTab==='compare'} onClick={()=>{show(null);setMode('compare');setMini(false)}}><Shapes/>Compare</button>
+        <button ref={el=>{tabRefs.current.pack=el}} aria-pressed={activeTab==='pack'} onClick={()=>{show(null);setMode('pack');setMini(false)}}><LayoutGrid/>Pack</button>
+        <button ref={el=>{tabRefs.current.cascade=el}} aria-pressed={activeTab==='cascade'} onClick={()=>{show(null);setMode('cascade');setMini(false)}}><GitBranch/>Cascade</button>
+        <button ref={el=>{tabRefs.current.empires=el}} aria-pressed={activeTab==='empires'} onClick={()=>{show(null);setMode('empires');setMini(false)}}><Crown/>Empires</button>
         <button ref={el=>{tabRefs.current.games=el}} aria-pressed={activeTab==='games'} onClick={()=>show('games')}><Trophy/>Challenges</button>
         <span className={'nav-indicator'+(indicator.ready?' ready':'')+(indicator.animate?' animate':'')} aria-hidden="true"
           style={{'--ind-x':indicator.x+'px','--ind-w':indicator.w+'px'}}/>
@@ -238,22 +268,26 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
         <button className="share" disabled={!atlas||!hasPair} onClick={()=>show('share')}><Share2/>Share</button>
       </div>
     </header>}
-    <div className={'stage'+(panelOpen&&!fullScreen?(mini?' panel-mini':''):' panel-closed')} style={{'--sheet':(sheet.height||0)+'px'}}>
+    <div className={'stage'+(panelOpen&&showPanel?(mini?' panel-mini':''):' panel-closed')} style={{'--sheet':(sheet.height||0)+'px'}}>
       {fx.burst>0&&progress===1&&result.parts.length>1&&Math.abs(result.ratio-1)<=.01&&<div key={fx.burst} className="celebrate" aria-hidden="true">{Array.from({length:44},(_,i)=>
         <i key={i} style={{left:(i*29%100)+'%',background:result.parts[i%result.parts.length].color,animationDelay:(i%8)*.055+'s'}}/>)}</div>}
       {fullScreen&&<div className="cinema-controls paper">
         {embedded?<a href={'/?from='+ids.join(',')+'&to='+target+'&area='+metric} target="_blank" rel="noreferrer">GeoFill ↗</a>:<button onClick={()=>setCinema(false)}><X/>Exit</button>}
         <button disabled={!hasPair} onClick={playback}>{action}</button>
       </div>}
-      {!ready?<div className="loading population-note" role="status">
-        {population?'Population unavailable for '+result.missing.map(id=>byId[id].name).join(', '):
+      {!ready&&mode!=='empires'?<div className="loading population-note" role="status">
+        {activePopulation?'Population unavailable for '+result.missing.map(id=>byId[id].name).join(', '):
           dataError?<button className="secondary" onClick={()=>setRetry(retry+1)}>Retry population download</button>:'Loading population…'}
-        {(dataError||population)&&<button className="secondary" onClick={()=>refresh({...pair,metric:'total'})}>Use total area</button>}
-      </div>:atlas?<div className="stage-view" key={mode} {...(mode==='compare'&&!fullScreen?sheet.gestures:{})}>{mode==='map'?
-        <Atlas {...{...pair,result,atlas,reliefUrl,satelliteUrl,reduced,progress,onPick:choose,viewKey:step,panelOpen:panelOpen&&!fullScreen,dark:prefs.dark,cinematic:fullScreen,sheetHeight:fullScreen?0:sheet.height,population}}/>:
-        <Pour {...{...pair,result,reduced,progress}}/>}</div>:
+        {(dataError||activePopulation)&&<button className="secondary" onClick={()=>refresh({...pair,metric:'total'})}>Use total area</button>}
+      </div>:atlas?<div className="stage-view" key={mode} {...(mode==='compare'&&showPanel?sheet.gestures:{})}>
+        {mode==='map'&&<Atlas {...{...pair,result,atlas,reliefUrl,satelliteUrl,reduced,progress,onPick:choose,viewKey:step,panelOpen:panelOpen&&showPanel,dark:prefs.dark,cinematic:fullScreen,sheetHeight:showPanel?sheet.height:0,population:activePopulation}}/>}
+        {mode==='compare'&&<Pour {...{...pair,result,reduced,progress}}/>}
+        {mode==='pack'&&<PackView atlas={atlas} ids={ids} target={target} metric={metric} reduced={reduced} onOpenMap={()=>setMode('map')}/>}
+        {mode==='cascade'&&<CascadeView atlas={atlas} ids={ids} target={target} metric={metric} population={activePopulation} unit={prefs.unit} reduced={reduced}/>}
+        {mode==='empires'&&<EmpiresExplorer atlas={atlas} target={target||'US'} unit={prefs.unit} reduced={reduced} onSelectCountry={id=>choose('to',id)}/>}
+      </div>:
         <div className="loading">{failed?<button onClick={()=>location.reload()}>Retry loading the atlas</button>:'Loading the atlas…'}</div>}
-      {!fullScreen&&<section ref={sheet.panel} {...sheet.gestures} inert={!panelOpen} className={'panel paper'+(mini?' mini':step===2?' expanded':'')+(panelOpen?'':' is-hidden')} aria-label="Country comparison" aria-hidden={!panelOpen}>
+      {showPanel&&<section ref={sheet.panel} {...sheet.gestures} inert={!panelOpen} className={'panel paper'+(mini?' mini':step===2?' expanded':'')+(panelOpen?'':' is-hidden')} aria-label="Country comparison" aria-hidden={!panelOpen}>
         <button className="sheet-handle" type="button" aria-label={step===2?'Collapse sheet':'Expand sheet'} onClick={()=>setStep((step+1)%3)}><span/>{step===1&&hasPair&&progress===1&&options.length>0&&<small>Next pours</small>}</button>
         <div className="panel-head">
           <label><Layers size={16}/><select value={metric} aria-label="Comparison measurement" onChange={e=>refresh({...pair,metric:e.target.value})}>
@@ -293,13 +327,16 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
           </div>}
           <div className="actions">
             <button className="primary" disabled={!atlas||!hasPair} onClick={playback}>{playing?<Pause/>:progress===1?<RotateCcw/>:<Play/>}{action}</button>
-            <button title="Surprise me" onClick={()=>refresh(surprise(pair,population))}><Shuffle/>Surprise me</button>
+            <button title="Surprise me" onClick={()=>refresh(surprise(pair,activePopulation))}><Shuffle/>Surprise me</button>
           </div>
-          {people&&population&&<small title={population.source} className="data-year">{population.year} population · Illustrative dots</small>}
+          {people&&popHistory&&<div className="panel-timebar">
+            <PopulationTimeBar history={popHistory} year={popYear} onYearChange={setPopYear} ids={ids} target={target} reduced={reduced}/>
+          </div>}
+          {people&&activePopulation&&<small title={activePopulation.source} className="data-year">{activePopulation.year}{activePopulation.projected?' projected':''} population · Illustrative dots</small>}
           {hasPair&&progress===1&&<Suggestions options={options} choose={refresh}/>}
         </>}
       </section>}
-      <button hidden={fullScreen} className={'panel-reopen paper'+(panelOpen?'':' visible')} aria-hidden={panelOpen} tabIndex={panelOpen?-1:0}
+      <button hidden={!showPanel} className={'panel-reopen paper'+(panelOpen?'':' visible')} aria-hidden={panelOpen||!showPanel} tabIndex={panelOpen||!showPanel?-1:0}
         title="Show comparison panel" aria-label="Show comparison panel" onClick={()=>setPanelOpen(true)}>
         {hasPair?<><Flag id={ids[0]}/><ArrowRightLeft size={14}/><Flag id={target}/><strong>{formatted}</strong></>:<span>Compare</span>}<PanelLeftOpen size={16}/>
       </button>
@@ -308,7 +345,7 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
         <button className="credit" onClick={()=>show('help')}>Natural Earth · Map info</button>
       </div>}
     </div>
-    {dialog&&<Dialogs {...{dialog,show,pair,result,refresh,startTour,library,prefs,change,cinema:replayCinema,hasPair,install,offline:!!bundledAtlas}} close={()=>show(null)}/>}
+    {dialog&&<Dialogs {...{dialog,show,pair,result,refresh,startTour,library,prefs,change,cinema:replayCinema,hasPair,install,offline:!!bundledAtlas,atlas,population:activePopulation,reduced,onRequestPopulation:()=>setWantPopulation(true)}} close={()=>show(null)}/>}
     {tour&&<Onboarding onClose={closeTour}/>}
   </main>
 }
