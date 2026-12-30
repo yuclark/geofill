@@ -89,7 +89,9 @@ nav button:hover svg,nav button[aria-pressed=true] svg{transform:translateY(-1px
 .map-tools button:hover{background:var(--foam)}
 .map-tools button+button{border-top:1px solid var(--hair)}
 .map-tools svg{width:21px;height:21px}
-.credit{position:absolute;right:12px;bottom:8px;font-size:11px;letter-spacing:0;font-weight:500;color:#314b58;background:#fff9;padding:3px 7px;border-radius:5px}
+.credit-bar{position:absolute;right:12px;bottom:8px;display:flex;align-items:center;gap:6px}
+.credit{font-size:11px;letter-spacing:0;font-weight:500;color:#314b58;background:#fff9;padding:3px 7px;border-radius:5px}
+.credit:hover{background:#fff;color:var(--blue)}
 .panel{position:absolute;top:var(--gutter);left:var(--gutter);width:var(--panel);max-height:calc(100% - 2 * var(--gutter));border-radius:21px;padding:20px 22px;overflow:auto;scrollbar-width:thin;scrollbar-color:#c8d2dc transparent;transition:opacity .24s cubic-bezier(.2,0,0,1),transform .26s cubic-bezier(.2,0,0,1),width .24s cubic-bezier(.2,0,0,1)}
 .panel.is-hidden{opacity:0;transform:translateX(-16px) scale(.98);pointer-events:none;transition-duration:.15s}
 .panel-head,.slot-head,.readout,.actions,.track div,.summary{display:flex;align-items:center;justify-content:space-between}
@@ -233,7 +235,8 @@ figure strong{font-weight:600}
   .map-tools{right:10px;top:12px;bottom:auto;gap:8px}
   .map-tools button{height:36px;width:36px}
   .map-tools svg{width:18px}
-  .credit{left:10px;top:56px;bottom:auto;right:auto;font-size:9px}
+  .credit-bar{left:10px;top:56px;bottom:auto;right:auto}
+  .credit{font-size:9px}
   .tag{padding:5px 8px;font-size:12px;gap:5px}
   .tag img{width:19px;height:13px}
   .pour{margin:0;height:calc(100% - 270px);padding:14px 10px;gap:12px}
@@ -339,3 +342,36 @@ dialog canvas{display:block;width:100%;border-radius:13px}
   .picker .flag{display:none}
   .actions button{font-size:12px;padding:0 6px}
 }
+.seo-page,.seo-article{background:#eef6fa;color:var(--ink);padding:48px 20px 72px}
+.seo-page{min-height:100dvh}
+.seo-article{border-top:1px solid #d4e3ec}
+.seo-shell{max-width:1040px;margin:0 auto}
+.seo-nav{margin-bottom:20px}
+.seo-back{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:10px;background:#fff;border:1px solid #d4e1ea;font-size:14px;color:var(--ink);box-shadow:0 2px 6px #183a520d}
+.seo-crumbs{display:flex;align-items:center;gap:8px;height:auto;font-size:13px;color:var(--gray);margin-bottom:18px;flex-wrap:wrap}
+.seo-crumbs a{color:var(--blue);font-weight:600}
+.seo-hero h1,.seo-head h1{font-size:clamp(26px,3.2vw,40px);line-height:1.15;letter-spacing:-.04em;margin-bottom:12px}
+.seo-hero p,.seo-lead{font-size:16px;line-height:1.6;color:#415a70;max-width:740px}
+.seo-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.seo-section{margin-top:40px}
+.seo-section h2{font-size:22px;letter-spacing:-.03em;margin-bottom:14px}
+.seo-table-wrap{border-radius:16px;overflow:auto}
+.seo-table{width:100%;border-collapse:collapse;font-size:14.5px;text-align:left}
+.seo-table th,.seo-table td{padding:13px 16px;border-bottom:1px solid #e6eef4}
+.seo-table tr:last-child td{border-bottom:0}
+.seo-table th{background:#f7fafd;font-weight:650;color:#2c4257}
+.seo-table th img{width:22px;height:15px;border-radius:3px;vertical-align:middle;margin-right:8px;box-shadow:0 0 0 1px #17304a1a}
+.seo-faq{display:grid;gap:12px}
+.seo-faq-item{border-radius:15px;padding:18px 20px}
+.seo-faq-item h3{font-size:16px;margin-bottom:6px;letter-spacing:-.02em}
+.seo-faq-item p{font-size:14.5px;line-height:1.58;color:#465f75}
+.seo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:14px;margin-top:24px}
+.seo-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:16px 18px;border-radius:16px;text-align:left;white-space:normal;transition:transform .16s ease-out,box-shadow .16s ease-out,border-color .16s ease-out}
+.seo-card:hover{transform:translateY(-2px);border-color:#204fe645;color:var(--ink)}
+.seo-pair{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:15px}
+.seo-pair img{width:22px;height:15px;border-radius:3px;box-shadow:0 0 0 1px #17304a1a}
+.seo-pair svg{color:var(--gray)}
+.seo-stat{display:flex;align-items:baseline;gap:8px;font-variant-numeric:tabular-nums}
+.seo-stat b{font-size:22px;color:var(--blue);letter-spacing:-.03em}
+.seo-stat span{font-size:13px;color:#4f6579;font-weight:500}
+.seo-card small{font-size:12px;color:var(--gray);font-weight:450}
