@@ -1,5 +1,5 @@
 import {createRequire} from 'node:module'
-import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
+import {readdirSync,readFileSync,mkdirSync,writeFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {Script} from 'node:vm'
 
@@ -12,6 +12,7 @@ const compiler=webpack({
   output:{path:output,filename:'geofill.js',publicPath:''},
   resolve:{extensions:['.jsx','.js','.json']},
   module:{rules:[
+    {test:/\.css$/,type:'asset/source'},
     {test:/\.jsx?$/,exclude:/node_modules/,resolve:{fullySpecified:false}},
     {test:/\.jsx$/,loader:resolve('scripts/portable-loader.cjs')},
     {test:/\.(svg|webp)$/,type:'asset/inline'}
@@ -26,7 +27,8 @@ await new Promise((ok,fail)=>compiler.run((error,stats)=>{
 }))
 const js=readFileSync(resolve(output,'geofill.js'),'utf8').replace(/<\/script/gi,'<\\/script')
 new Script(js)
-const css=readFileSync('app/globals.css','utf8')
+const styles=['app/globals.css','app/explorer.css',...readdirSync('components').filter(f=>f.endsWith('.css')).map(f=>'components/'+f)]
+const css=styles.map(path=>readFileSync(path,'utf8')).join('\n')
 const font=readFileSync('node_modules/next/dist/next-devtools/server/font/geist-latin.woff2','base64')
 const icon=readFileSync('app/icon.svg','base64')
 const html=[

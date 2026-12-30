@@ -30,7 +30,7 @@ const STEPS=[
     accent:'orange',
     title:'Compare silhouettes & play challenges',
     body:'Switch to Compare to view overflow copies side by side, test your geography instincts in Challenges, or Share a result card.',
-    hint:'You can reopen this guide anytime from the ? button in the top right.'
+    hint:'You can reopen this guide anytime from Explorer settings in the top right.'
   }
 ]
 

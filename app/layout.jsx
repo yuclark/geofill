@@ -1,6 +1,7 @@
 import localFont from 'next/font/local'
 import {SITE_NAME, SITE_URL} from '../lib/seo'
 import './globals.css'
+import './explorer.css'
 
 const geist = localFont({
   src: '../node_modules/next/dist/next-devtools/server/font/geist-latin.woff2',
@@ -23,6 +24,7 @@ export const metadata = {
     template: '%s | GeoFill'
   },
   description: 'Compare the true size of countries on an equal-area world map by pouring one country into another. Explore real land areas in km², exact overflow copies, and distortion-free country comparisons.',
+  icons: {apple:'/app-192.png'},
   applicationName: SITE_NAME,
   keywords: [
     'true size of countries',

@@ -8,6 +8,8 @@ export default function manifest() {
     background_color: '#a7deea',
     theme_color: '#204fe6',
     icons: [
+      {src:'/app-192.png', sizes:'192x192', type:'image/png'},
+      {src:'/app-512.png', sizes:'512x512', type:'image/png'},
       {
         src: '/icon.svg',
         sizes: 'any',
