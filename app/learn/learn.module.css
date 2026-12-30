@@ -1,0 +1,122 @@
+.field {
+  min-height: 100dvh;
+  background: #f5f9fc;
+  padding: env(safe-area-inset-top) max(18px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  font-size: 16px;
+  letter-spacing: -.015em;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.field a, .field button {white-space: normal; min-height: 44px}
+.field a {justify-content: start}
+.field a:hover {color: #143bc0; text-decoration: underline; text-underline-offset: 3px}
+.nav, .footer, .page {max-width: 1040px; margin-inline: auto}
+.nav {height: auto; padding: 10px 0; gap: 16px; border-bottom: 1px solid var(--hair)}
+.nav a:last-child {margin-left: auto; color: var(--blue)}
+.nav .brand {gap: 0; font-size: 24px; font-weight: 830; letter-spacing: -.055em}
+.brand img {width: 32px; margin-right: 6px}
+.brand span {color: var(--blue)}
+.footer {display: flex; flex-wrap: wrap; gap: 0 24px; border-top: 1px solid var(--hair); padding-top: 16px; font-size: 14px}
+.field .page {
+  display: block;
+  height: auto;
+  overflow: visible;
+  padding-block: clamp(30px, 6vw, 70px);
+  font-size: inherit;
+}
+.page > * {max-width: 760px; margin-inline: auto}
+.page:has(.hero) > *, .page:has(.columns) > * {max-width: none}
+.page h1, .page h2 {text-wrap: balance; line-height: 1.07; letter-spacing: -.048em}
+.page h1 {font-size: clamp(2rem, 5.5vw, 3.5rem); font-weight: 800}
+.page h2 {font-size: clamp(1.45rem, 3.5vw, 2rem); margin-bottom: 16px}
+.page p {max-width: 68ch; margin-block: 14px 0; color: #455d70}
+.page > p {max-width: 760px}
+.page:has(.columns) > p {max-width: none}
+.page p a, .note a {display: inline; text-decoration: underline; text-underline-offset: 3px; color: var(--blue)}
+.page section, .columns {margin-top: clamp(38px, 6vw, 66px)}
+.hero, .columns, .lessons, .controls, .facts, .index {display: grid}
+.hero {align-items: center; gap: 26px}
+.ocean {
+  background-color: #d8f2f6;
+  background-image: linear-gradient(#fff7 1px, transparent 1px), linear-gradient(90deg, #fff7 1px, transparent 1px);
+  background-size: 8.333% 14.285%;
+  border-radius: 22px;
+  border: 1px solid #aedce7;
+  padding: 12px 4px;
+}
+.ocean svg {display: block; width: 100%; max-height: 360px}
+.ocean text {font-size: 20px; font-weight: 720; fill: var(--ink)}
+.field .action {
+  background: var(--blue);
+  color: white;
+  padding: 12px 18px;
+  margin-top: 22px;
+  border-radius: 12px;
+  line-height: 1.35;
+  max-width: 100%;
+}
+.field .action:hover {background: #143bc0; color: white; text-decoration: none}
+.lessons {column-gap: 46px}
+.lessons a {border-top: 1px solid var(--hair); padding-block: 20px; align-items: start; gap: 16px}
+.lessons a:hover {text-decoration: none}
+.lessons a svg {color: var(--blue); width: 25px; height: 25px; margin-top: 2px}
+.lessons strong {font-size: 18px; line-height: 1.35; letter-spacing: -.03em}
+.lessons small, .bar small, .rows small {display: block; color: #526979; font-weight: 450; font-size: 14px}
+.lessons small {margin-top: 5px}
+.search {display: flex; align-items: center; gap: 10px; padding-left: 14px; max-width: 460px; background: white; border: 1px solid #aabbc7; border-radius: 12px}
+.search input {width: 100%; min-width: 0; background: transparent; border: 0; padding: 12px 8px}
+.directory p {font-size: 14px}
+.index {grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr)); gap: 0 20px; margin-top: 12px}
+.index a {border-top: 1px solid var(--hair); line-height: 1.25; padding-block: 8px}
+.facts {grid-template-columns: repeat(2, 1fr); gap: 22px 12px; margin-block: 28px; padding-block: 22px; border-block: 1px solid var(--hair)}
+.facts dt {color: #526979; font-size: 14px}
+.facts dd {margin: 4px 0 0; font-size: clamp(1rem, 3.8vw, 1.2rem); font-weight: 740; line-height: 1.25}
+.tool, .note {margin-top: 24px; background: white; border: 1px solid var(--hair); border-radius: 18px; padding: clamp(16px, 4vw, 32px)}
+.tool {box-shadow: 0 6px 20px #2446550a}
+.note {font-size: 14px; background: #e8f2f8; padding: 18px}
+.note summary {cursor: pointer; font-weight: 650; padding: 4px}
+.note p {margin-top: 6px}
+.tool label {display: block; min-width: 0; font-weight: 640}
+.controls {gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr))}
+.controls select {height: 48px; width: 100%; margin-top: 6px; padding-inline: 10px; background: var(--foam); border: 1px solid #aabbc7; border-radius: 10px; text-overflow: ellipsis}
+.bar + .bar, .controls + div {margin-top: 18px}
+.bar > div, .rows li {display: flex; justify-content: space-between; align-items: center; gap: 6px 14px; flex-wrap: wrap}
+.bar > div > :last-child {font-size: 15px}
+.bar > div > a:last-child {color: var(--blue); text-decoration: underline; text-underline-offset: 3px}
+.bar > span, .bar i {display: block; height: 12px; background: #e8eef4; border-radius: 4px}
+.bar i {background: var(--blue)}
+.bar[data-base="true"] i, .bar:nth-child(2):not([data-base]) i {background: var(--orange)}
+.bar small {margin-top: 6px}
+.columns {gap: 32px}
+.columns section {margin-top: 0; min-width: 0}
+.rows {padding: 0; margin: 20px 0 0; list-style: none; font-size: 15px}
+.rows li {border-top: 1px solid var(--hair); padding-block: 6px}
+.rows a {flex: 1 1 100px; line-height: 1.25}
+.rows a span {color: #526979; min-width: 2ch; font-size: 13px; font-weight: 500}
+.rows li > span {text-align: right; margin-left: auto}
+.projection {margin-top: 26px}
+.switch, .answers {display: flex; gap: 6px; margin-bottom: 20px}
+.switch {background: #e0eaf3; border-radius: 14px; padding: 4px}
+.switch button, .answers button {flex: 1; border-radius: 10px; padding: 10px 6px; line-height: 1.25}
+.switch button[aria-pressed=true] {background: white; color: var(--blue); box-shadow: 0 2px 4px #24465518}
+.patches {display: flex; justify-content: space-around; margin-bottom: 22px}
+.patches div {display: grid; grid-template-rows: 128px auto; place-items: center; font-size: 14px}
+.patches i {width: 18px; height: 18px; background: var(--blue)}
+.patches div + div i {background: var(--orange)}
+.tool input[type=range] {display: block; accent-color: var(--blue); width: 100%; min-height: 44px; margin: 0}
+.tool h2 {margin-top: 14px}
+.answers button {border: 1px solid #aabbc7; padding-block: 20px}
+.answers button:enabled:hover {background: #ecf3ff; border-color: var(--blue)}
+@media (min-width: 720px) {
+  .hero, .lessons, .columns {grid-template-columns: repeat(2, minmax(0, 1fr))}
+  .hero {gap: 44px}
+  .hero p {font-size: 18px}
+  .facts {grid-template-columns: repeat(4, 1fr)}
+  .nav {gap: 24px}
+  .nav .brand {font-size: 28px}
+}
+@media (prefers-reduced-motion: reduce) {
+  .field a, .field button {transition: none}
+  .field a:active, .field button:active {transform: none}
+}
