@@ -39,3 +39,7 @@ test('all countries have measurable geometry and consistent areas',()=>{
     assert.ok(m.total>0 && Math.abs(m.below(m.surface(.5))-.5)<.001,id)
   }
 })
+
+test('even the smallest percentage stays readable without rounding to zero',()=>{
+  assert.equal(percent(compare(['VA'],'RU').ratio),'0.0000026%')
+})

@@ -4,7 +4,7 @@ export const clamp = (x, min=0, max=1) => Math.max(min, Math.min(max, x))
 export const number = (x, decimals=2) => x.toLocaleString('en-US', {maximumFractionDigits:decimals})
 export const area = value => number(value) + ' km²'
 export function ratioText(value) {
-  if (value > 0 && value < .01) return value.toPrecision(2).replace(/e-(\d+)/, ' × 10⁻$1')
+  if (value > 0 && value < .01) return value.toLocaleString('en-US',{maximumSignificantDigits:2,useGrouping:false})
   return number(value)
 }
 export const percent = fraction => ratioText(fraction * 100) + '%'

@@ -135,13 +135,14 @@ export function drawGroup(ctx,rect,ids,comparison,progress,time,source) {
   const {x,y,w,h}=rect
   const groups=source?ids.map(()=>1):vessels(comparison)
   const count=groups.length
-  const cols=count===1?1:Math.min(count,Math.ceil(Math.sqrt(count*w/h)))
+  if(!w||!h)return
+  const cols=count===1?1:Math.max(1,Math.min(count,Math.ceil(Math.sqrt(count*w/h))))
   const rows=Math.ceil(count/cols)
   const cw=w/cols, ch=h/rows
   const pad=Math.min(16,cw*.09,ch*.09)
   let remaining=progress*comparison.ratio
   groups.forEach((size,i)=>{
-    const fill=source?1-progress:clamp(remaining/size)
+    const fill=source?1-progress:progress===1?(i===groups.length-1&&comparison.fraction?comparison.fraction:1):clamp(remaining/size)
     const lastRow=i>=cols*(rows-1)
     const indent=lastRow?(cols*rows-count)*cw/2:0
     const cellX=x+indent+cw*(i%cols)
