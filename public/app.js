@@ -172,6 +172,75 @@ function random(){
   const b=sample(countries.filter(c=>c.id!==a.id&&c.total>a.total*.22&&c.total<a.total*12))
   state.ids=[a.id];state.target=b.id;refresh();world?.reset()
 }
+function challenges(){
+  modal('Challenges',
+    '<button class="game" id="guess">'+icon('help')+'<span>Guess the fill<small>Predict how much one country will fill another.</small></span></button>'+
+    '<button class="game" id="match">'+icon('target')+'<span>Fill to 100%<small>Combine countries to match the target area.</small></span></button>')
+  $('guess').onclick=()=>round('guess')
+  $('match').onclick=()=>round('match')
+}
+
+function round(type){
+  const guess=type==='guess'
+  const sample=items=>items[Math.floor(Math.random()*items.length)]
+  const size=id=>byId[id][state.metric]
+  const target=sample(countries.filter(c=>size(c.id)>120000&&size(c.id)<3500000)).id
+  const pool=countries.filter(c=>size(c.id)<size(target))
+  const picks=guess?[sample(pool.filter(c=>size(c.id)>size(target)*.08)).id]:[]
+  const label=id=>flag(id)+'<b>'+name(id)+'</b>'
+  modal(guess?'Guess the fill':'Fill to 100%',
+    '<p>'+(guess?'How much of '+article(target)+' will '+article(picks[0])+' fill?':
+      'Combine two or more countries to fill '+article(target)+' as closely as possible.')+
+    ' Using '+state.metric+' area.</p><div class="pair">'+(guess?label(picks[0])+' → ':'')+label(target)+'</div>'+
+    (guess?'<strong id="estimate">50%</strong><input id="prediction" type="range" min="0" max="100" value="50" aria-label="Your guess">':
+      '<div class="chips" id="picks"></div><input type="search" id="country" aria-label="Find a country" placeholder="Find a country…"><div id="pool" class="list"></div>')+
+    '<button id="reveal" class="primary wide">'+(guess?'Reveal fill':'Check my combination')+'</button>')
+  function list(){
+    const query=normalize($('country').value.trim())
+    $('pool').innerHTML=pool.filter(c=>!picks.includes(c.id)&&normalize(c.name+' '+c.id).includes(query))
+      .map(c=>'<button data-pick="'+c.id+'">'+label(c.id)+icon('plus')+'</button>').join('')||'<p>No matches.</p>'
+    $('picks').innerHTML=picks.map(id=>'<button data-pick="'+id+'">'+name(id)+icon('close')+'</button>').join('')
+    $('reveal').disabled=picks.length<2
+  }
+  if(guess){
+    $('prediction').style.setProperty('--p','50%')
+    $('prediction').oninput=e=>{
+      const display=e.target.value+'%'
+      $('estimate').textContent=display
+      e.target.style.setProperty('--p',display)
+    }
+  }else{
+    $('country').oninput=list
+    $('picks').onclick=$('pool').onclick=e=>{
+      const id=e.target.closest('button')?.dataset.pick
+      if(!id)return
+      if(picks.includes(id))picks.splice(picks.indexOf(id),1)
+      else picks.push(id)
+      $('country').value=''
+      list()
+      $('country').focus()
+    }
+    list()
+  }
+  $('reveal').onclick=()=>{
+    const expected=guess?Number($('prediction').value):100
+    const result=compare(picks,target,state.metric).ratio
+    const off=Math.abs(result*100-expected)
+    const points=Math.max(0,100-Math.round(off))
+    state.ids=picks;state.target=target
+    setMode('compare'); refresh(false)
+    modal(points===100?'Spot on!':'Your result',
+      '<div class="score">'+points+'<small> / 100 points</small></div><p>'+
+      (guess?'You guessed <b>'+expected+'%</b>. ':'')+sourceText()+(guess?' fills ':' fill ')+
+      '<b>'+percent(result)+'</b> of '+article(target)+'.</p><p>'+number(off)+
+      ' percentage points from '+(guess?'your guess':'the target')+'.</p>'+
+      '<button id="watch" class="primary wide">'+icon('play')+'Watch the pour</button><button id="again" class="wide">Play again</button>')
+    $('watch').onclick=()=>{close();refresh()}
+    $('again').onclick=()=>round(type)
+  }
+}
+$('games').onclick=challenges
+
 function help(){
   modal('How GeoFill works','<p>Pick a source on the left and a destination on the right. Water represents area in square kilometres. Use <b>+</b> to combine sources.</p>'+
     '<p>The source drains as the destination fills. Each extra outline holds another full country. After ten containers, a multiplier groups the full ones.</p>'+
