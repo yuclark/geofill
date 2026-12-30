@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
-import {Check,Plus,X,Search,Waves,Target,ArrowRight,ArrowLeft,CalendarDays,Compass} from 'lucide-react'
+import {Check,Plus,X,Search,Waves,Target,ArrowRight,ArrowLeft,CalendarDays,Compass,Scale,Wand2} from 'lucide-react'
 import {Library,Settings} from './Explorer'
 import {dailyPair} from '../lib/comparison'
 import {byId,countries} from '../lib/areas'
@@ -7,8 +7,10 @@ import {compare,number,percent} from '../lib/engine'
 import {pick,sample,search} from '../lib/selection'
 import {Flag} from './Pour'
 import Share from './Share'
+import HigherLower from './HigherLower'
+import Solver from './Solver'
 
-const names={settings:'Explorer settings',library:'Your comparisons',daily:'Daily fill',from:'Pour from',to:'Fill into',add:'Combine countries',games:'Challenges',guess:'Guess the fill',match:'Fill to 100%',share:'Share comparison',help:'How GeoFill works'}
+const names={settings:'Explorer settings',library:'Your comparisons',daily:'Daily fill',from:'Pour from',to:'Fill into',add:'Combine countries',games:'Challenges',guess:'Guess the fill',match:'Fill to 100%',share:'Share comparison',help:'How GeoFill works','higher-lower':'Higher or lower',solver:'Fill it for me'}
 
 function Lookup({pool,select,chosen=[],result}){
   const [query,setQuery]=useState('')
@@ -36,7 +38,7 @@ function Lookup({pool,select,chosen=[],result}){
 function Chips({ids,remove}){
   return <div className="chips">{ids.map(id=><button key={id} onClick={()=>remove(id)}>{byId[id].name}<X size={13}/></button>)}</div>
 }
-function Countries({dialog,pair,close,refresh,result}){
+function Countries({dialog,pair,show,close,refresh,result}){
   const [ids,set]=useState(pair.ids)
   const adding=dialog==='add'
   function toggle(id){
@@ -44,6 +46,9 @@ function Countries({dialog,pair,close,refresh,result}){
     set(ids.includes(id)?ids.filter(i=>i!==id):[...ids,id])
   }
   return <>
+    {adding&&pair.target&&byId[pair.target]&&<button type="button" className="solver-shortcut" onClick={()=>show('solver')}>
+      <Wand2 size={15}/><span>Fill {byId[pair.target].name} automatically</span><ArrowRight size={15}/>
+    </button>}
     {adding&&<Chips ids={ids} remove={toggle}/>}
     <Lookup pool={countries.filter(c=>result.valueFor(c.id)>0&&(dialog==='to'?!pair.ids.includes(c.id):c.id!==pair.target))}
       result={result} select={toggle} chosen={adding?ids:[]}/>
@@ -131,14 +136,16 @@ function Guide({startTour}){
 export default function Dialogs(props){
   const {dialog,show,close}=props
   const ref=useRef(null)
-  const game=['guess','match','daily'].includes(dialog)
+  const challenge=['guess','match','daily'].includes(dialog)
+  const game=['guess','match','daily','higher-lower'].includes(dialog)
+  const wide=dialog==='higher-lower'||dialog==='solver'
   useEffect(()=>{
     const el=ref.current
     el.showModal()
     el.querySelector('input[type=search]')?.focus()
     return ()=>el.close()
   },[dialog])
-  return <dialog ref={ref} aria-labelledby="title" onCancel={close} onClick={e=>{
+  return <dialog ref={ref} className={wide?'dialog-wide':undefined} aria-labelledby="title" onCancel={close} onClick={e=>{
     if(e.target===e.currentTarget){
       const r=ref.current.getBoundingClientRect()
       if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()
@@ -156,9 +163,28 @@ export default function Dialogs(props){
     {dialog==='share'&&<Share {...props}/>}
     {dialog==='games'&&<>
       <button className="game" onClick={()=>show('daily')}><CalendarDays/><span>Daily fill<small>One guess, a new pair each day. Share your score.</small></span><ArrowRight/></button>
+      <button className="game" onClick={()=>show('higher-lower')}><Scale/><span>Higher or lower<small>Pick which country holds more and watch it pour. Chase a streak.</small></span><ArrowRight/></button>
       <button className="game" onClick={()=>show('guess')}><Waves/><span>Guess the fill<small>Predict the percentage before the pour.</small></span><ArrowRight/></button>
       <button className="game" onClick={()=>show('match')}><Target/><span>Fill to 100%<small>Mix countries to match a target area.</small></span><ArrowRight/></button>
+      <button className="game" onClick={()=>show('solver')}><Wand2/><span>Fill it for me<small>Auto-solve a mix of countries to match any target.</small></span><ArrowRight/></button>
     </>}
-    {game&&<Challenge {...props}/>}
+    {challenge&&<Challenge {...props}/>}
+    {dialog==='higher-lower'&&<HigherLower
+      atlas={props.atlas}
+      population={props.population}
+      initialMetric={props.pair.metric}
+      unit={props.prefs?.unit||'km'}
+      reduced={props.reduced}
+      onRequestPopulation={props.onRequestPopulation}
+      onExplore={next=>{props.refresh(next);close()}}
+    />}
+    {dialog==='solver'&&<Solver
+      target={props.pair.target}
+      metric={props.pair.metric}
+      population={props.population}
+      unit={props.prefs?.unit||'km'}
+      onApply={next=>{props.refresh(next);close()}}
+      onClose={close}
+    />}
   </dialog>
 }
