@@ -16,7 +16,6 @@ const sourceName=()=>state.ids.length===1?name(state.ids[0]):state.ids.length+' 
 const article=id=>['PH','US','GB','NL','AE','BS','MV','SC','DO','CF','CZ','CD','CG','GM','SB','MH'].includes(id)?'the '+name(id):name(id)
 const capital=s=>s[0].toUpperCase()+s.slice(1)
 const sourceText=()=>state.ids.length===1?capital(article(state.ids[0])):sourceName()
-const liveSource=()=>state.ids.reduce((v,id)=>v+byId[id][state.metric],0)
 
 function contours(){
   let lines=''
@@ -100,7 +99,8 @@ function describe(){
   const verb=state.ids.length===1?' fills ':' fill '
   const partial=ratio<=1
   const result=partial?percent(p*ratio):ratioText(p*ratio)+'×'
-  $('statement').innerHTML=subject+verb+'<strong>'+result+'</strong> '+(partial?'of ':'')+dest
+  const statement=subject+verb+'<strong>'+result+'</strong> '+(partial?'of ':'')+dest
+  if($('statement').innerHTML!==statement)$('statement').innerHTML=statement
   let detail
   if(ratio<1) detail=capital(dest)+' is <b>'+ratioText(1/ratio)+'×</b> the size of '+(state.ids.length===1?article(state.ids[0]):'the selected countries combined')+'.'
   else if(ratio===1) detail='An exact match in '+state.metric+' area.'
@@ -132,7 +132,7 @@ function animate(now){
   frame=0
   if(!ready)return
   const elapsed=Math.min(60,now-last)
-  if(elapsed<30&&!state.playing){schedule();return}
+  if(elapsed<30&&!state.playing&&!reduced.matches){schedule();return}
   last=now
   if(state.playing){
     const duration=2350+Math.min(7,Math.floor(value.ratio))*380
@@ -144,7 +144,8 @@ function animate(now){
     describe()
   }
   draw(reduced.matches?0:now/1000)
-  if(state.playing||(!reduced.matches&&!$('modal').open))schedule()
+  const rippling=state.progress>0&&(state.progress<1||value.fraction>0)
+  if(state.playing||(rippling&&!reduced.matches&&!$('modal').open))schedule()
 }
 function schedule(){
   if(!frame)frame=requestAnimationFrame(animate)
@@ -153,6 +154,8 @@ function refresh(auto=true){
   value=compare(state.ids,state.target,state.metric)
   selector($('from'),state.ids[0],sourceName(),value.source)
   selector($('to'),state.target,name(state.target),value.target)
+  $('from').setAttribute('aria-label','Pour from '+state.ids.map(name).join(', ')+', '+area(value.source))
+  $('to').setAttribute('aria-label','Fill into '+name(state.target)+', '+area(value.target))
   $('metric').value=state.metric
   state.playing=ready&&auto&&!reduced.matches
   state.progress=state.playing?0:1
@@ -311,11 +314,14 @@ function help(){
 }
 
 addIcons()
+$('share').disabled=true
 contours()
 document.querySelector('.area').insertAdjacentHTML('beforeend',icon('down'))
 $('help').onclick=help
 $('close').onclick=close
-$('modal').onclick=e=>{if(e.target===$('modal')&&e.offsetX<0)close()}
+$('modal').onclick=e=>{if(e.target!==$('modal'))return
+  const {left,top,right,bottom}=$('modal').getBoundingClientRect()
+  if(e.clientX<left||e.clientX>right||e.clientY<top||e.clientY>bottom)close()}
 $('modal').onclose=schedule
 $('from').onclick=()=>choose(state.ids.length===1?'from':'add')
 $('add').onclick=()=>choose('add')
@@ -325,6 +331,7 @@ $('swap').onclick=()=>{
   state.ids[0]=state.target
   state.target=first
   if(state.ids.length>1)notify('Swapped the first source with the destination.')
+  if(state.mode==='map')world.focus(state.target)
   if(!reduced.matches) $('swap').animate([{rotate:'0deg'},{rotate:'180deg'}],{duration:350})
   refresh()
 }
@@ -355,6 +362,7 @@ try {
   $('compare').onclick=()=>setMode('compare')
   ready=true
   $('play').disabled=false
+  $('share').disabled=false
   refresh()
 } catch(error){
   console.error(error)
