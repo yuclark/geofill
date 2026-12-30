@@ -32,7 +32,8 @@ export default function Share({pair,result}){
     text(result.ratio>1?ratioText(result.ratio)+'× the area':percent(result.ratio)+' filled',600,580,70,'#204fe6',1080)
     setUrl(ref.current.toDataURL('image/png'))
   },[ids,target,metric,result,source,name])
-  const link=new URL('/',location.href)
+  const offline=location.protocol==='file:'
+  const link=new URL(location.href)
   link.search=new URLSearchParams({from:ids.join(','),to:target,area:metric})
   const description=ids.map(id=>byId[id].name).join(' + ')+ ' → '+name+' · '+percent(result.ratio)+' by '+metric+' area'
   async function copy(value){
@@ -43,7 +44,7 @@ export default function Share({pair,result}){
     <canvas width="1200" height="630" ref={ref} aria-label="Result card"/>
     <a className="primary wide" href={url} download={'GeoFill-'+target+'.png'}><Download/>Save PNG</a>
     <button className="secondary wide" onClick={()=>copy(description)}><Copy/>Copy result</button>
-    <button className="secondary wide" onClick={()=>copy(link.href)}><Link/>Copy comparison link</button>
-    <p role="status">{status||'The link opens this comparison on the same host. Share the PNG while running locally.'}</p>
+    {!offline&&<button className="secondary wide" onClick={()=>copy(link.href)}><Link/>Copy comparison link</button>}
+    <p role="status">{status||(offline?'Share the PNG or copy your result while offline.':'The link opens this comparison on the same host. Share the PNG while running locally.')}</p>
   </>
 }

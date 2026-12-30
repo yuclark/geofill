@@ -15,7 +15,7 @@ function cameraBounds(w,h){
   return [panel.offsetWidth+32,0]
 }
 
-export default function Atlas({atlas,ids,target,progress,result,metric,reduced,onPick,viewKey}){
+export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric,reduced,onPick,viewKey}){
   const surface=useRef(null), controls=useRef(null)
   const [tip,setTip]=useState(null)
   const [picked,setPicked]=useState(null)
@@ -39,7 +39,7 @@ export default function Atlas({atlas,ids,target,progress,result,metric,reduced,o
     const motion=()=>live.current.reduced
     const request=()=>{if(!frame&&!disposed)frame=requestAnimationFrame(draw)}
     relief.onload=()=>{dirty=true;request()}
-    relief.src='/relief.webp'
+    relief.src=reliefUrl
     const fit=all=>{
       const {ids,target}=live.current
       return cameraFor(world,all?[]:[...ids,target],w,h,...cameraBounds(w,h))
@@ -159,7 +159,7 @@ export default function Atlas({atlas,ids,target,progress,result,metric,reduced,o
       clearInterval(ripple);cancelAnimationFrame(frame)
       for(const [event,fn] of Object.entries(listeners))canvas.removeEventListener(event,fn)
     }
-  },[atlas])
+  },[atlas,reliefUrl])
   useEffect(()=>{controls.current?.focus()},[selected,viewKey,result.ratio>1])
   return <section className="atlas" aria-label="Interactive map">
     <canvas ref={surface} aria-label="Drag to pan, scroll to zoom, or select countries from the panel."/>

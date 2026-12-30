@@ -10,7 +10,7 @@ import Atlas from './Atlas'
 import Pour,{Flag,Vessel} from './Pour'
 import Dialogs from './Dialogs'
 
-export default function GeoFill(){
+export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relief.webp'}={}){
   const [pair,setPair]=useState(initial)
   const {ids,target,metric}=pair
   const [mode,setMode]=useState('map')
@@ -39,13 +39,13 @@ export default function GeoFill(){
     motion();query.addEventListener('change',motion)
     let active=true
     setPair(decodePair(window.location.search))
-    loadAtlas().then(data=>{
+    loadAtlas(bundledAtlas).then(data=>{
       if(!active)return
       setAtlas(data)
       if(!query.matches){scrub(0);setPlaying(true)}
     }).catch(()=>setFailed(true))
     return ()=>{active=false;query.removeEventListener('change',motion)}
-  },[])
+  },[bundledAtlas])
   useEffect(()=>{
     if(!playing||dialog)return
     let last=performance.now(),frame
@@ -88,7 +88,7 @@ export default function GeoFill(){
   const formatted=multiple?ratioText(amount)+'×':percent(amount)
   return <main className={mode}>
     <header>
-      <button className="logo" onClick={reset} aria-label="GeoFill home"><img src="/icon.svg" alt=""/>Geo<span>Fill</span></button>
+      <button className="logo" onClick={reset} aria-label="GeoFill home"><img src={logo} alt=""/>Geo<span>Fill</span></button>
       <nav aria-label="Explore">
         <button aria-pressed={mode==='map'} onClick={()=>setMode('map')}><MapIcon/>Map</button>
         <button aria-pressed={mode==='compare'} onClick={()=>{setMode('compare');setMini(false)}}><Shapes/>Compare</button>
@@ -101,7 +101,7 @@ export default function GeoFill(){
     </header>
     <div className="stage">
       {atlas?(mode==='map'?
-        <Atlas {...{...pair,result,atlas,reduced,progress,onPick:choose,viewKey:mini}}/>:
+        <Atlas {...{...pair,result,atlas,reliefUrl,reduced,progress,onPick:choose,viewKey:mini}}/>:
         <Pour {...{...pair,result,reduced,progress}}/>):
         <div className="loading">{failed?<button onClick={()=>location.reload()}>Retry loading the atlas</button>:'Loading the atlas…'}</div>}
       <section className={'panel paper'+(mini?' mini':'')} aria-label="Country comparison">
