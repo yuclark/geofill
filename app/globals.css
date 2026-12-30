@@ -193,3 +193,37 @@ figure strong{font-weight:600}
   .summary{justify-content:start;width:auto;gap:12px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+dialog{padding:23px;border-radius:20px;box-shadow:0 25px 95px #12385745;border:1px solid #b2c2cb;width:min(425px,94vw);max-height:90dvh;color:var(--ink);overscroll-behavior:contain}
+dialog::backdrop{background:#18334257;backdrop-filter:blur(5px)}
+.dialog-head{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.dialog-head h2{flex:1;font-size:22px;letter-spacing:-.04em}
+.dialog-head button{width:32px;height:32px;background:var(--foam);border-radius:50%}
+dialog p{margin-top:13px;font-size:14px;line-height:1.55;color:#465f75;overflow-wrap:anywhere;letter-spacing:0}
+dialog p a{color:var(--blue);white-space:normal;display:inline}
+.wide{width:100%;margin-top:12px}
+dialog canvas{display:block;width:100%;border-radius:13px}
+.find{display:flex;align-items:center;gap:10px;background:#f7f9fc;border:1px solid #cedbe4;border-radius:12px;padding:0 12px;color:#617b8b}
+.find:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px #2153ed12}
+.find input{height:44px;flex:1;min-width:0;background:none;color:var(--ink);font-size:16px;outline:none;border:0}
+.find svg{width:19px}
+.options{overflow:auto;max-height:39dvh;margin-top:12px;scrollbar-width:thin;scrollbar-color:#c8d6e1 transparent}
+.options button{width:100%;white-space:normal;text-align:left;border-radius:10px;padding:11px 9px;gap:12px}
+.options button:hover,.game:hover{background:#f3f7ff}
+.options button span{flex:1}
+.options svg,.chips svg{height:15px;width:15px}
+.options small{color:var(--gray);font-weight:450}
+.options .flag,.round .flag{width:27px;height:19px;border-radius:3px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;max-height:16dvh;overflow:auto;margin-bottom:14px}
+.chips button{background:#edf2ff;border-radius:8px;color:#1b45cd;font-size:12px;padding:6px 9px;white-space:normal;text-align:left}
+.game{width:100%;gap:14px;padding:16px 13px;border:1px solid var(--hair);border-radius:14px;text-align:left;white-space:normal;font-size:17px}
+.game+.game{margin-top:12px}
+.game span{flex:1}
+.game small{display:block;font-weight:450;font-size:13px;color:#536879;margin-top:5px}
+.game svg:first-child{color:var(--blue);height:29px;width:29px}
+.game+.game svg:first-child{color:var(--orange)}
+.round{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-weight:620;margin:15px 0;padding:14px 8px;background:#f1f6f9;border-radius:12px}
+.score{text-align:center;margin:17px 0 0}
+.score strong{font-size:36px;color:var(--blue);font-variant-numeric:tabular-nums;letter-spacing:-.045em}
+.score small{color:var(--gray);font-size:16px;letter-spacing:normal}
+.score input{margin-top:12px}
+@media(max-width:450px){dialog{padding:18px}.options button{gap:9px}.options small{font-size:11px}}

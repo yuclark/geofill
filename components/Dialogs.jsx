@@ -1,1 +1,124 @@
-export default function Dialogs(){return null}
+import {useEffect,useRef,useState} from 'react'
+import {Check,Plus,X,Search,Waves,Target,ArrowRight,ArrowLeft} from 'lucide-react'
+import {byId,countries} from '../lib/areas'
+import {area,compare,number,percent} from '../lib/engine'
+import {pick,sample,search} from '../lib/selection'
+import {Flag} from './Pour'
+import Share from './Share'
+
+const names={from:'Pour from',to:'Fill into',add:'Combine countries',games:'Challenges',guess:'Guess the fill',match:'Fill to 100%',share:'Share comparison',help:'How GeoFill works'}
+
+function Lookup({pool,select,chosen=[],metric}){
+  const [query,setQuery]=useState('')
+  const input=useRef(null)
+  const options=search(query,pool)
+  function choose(id){
+    select(id);setQuery('');input.current?.focus()
+  }
+  return <>
+    <label className="find"><Search/><input autoFocus type="search" value={query} ref={input} placeholder="Search countries or codes" aria-label="Search countries"
+      onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{
+        if(e.key==='Enter'&&options.length){e.preventDefault();choose(options[0].id)}
+      }}/></label>
+    <div className="options" key={query}>
+      {options.map(c=><button key={c.id} onClick={()=>choose(c.id)}>
+        <Flag id={c.id}/><span>{c.name}</span>
+        {metric&&<small>{area(c[metric])}</small>}
+        {chosen.includes(c.id)?<Check/>:<Plus/>}
+      </button>)}
+      {!options.length&&<p>No matching countries.</p>}
+    </div>
+  </>
+}
+
+function Chips({ids,remove}){
+  return <div className="chips">{ids.map(id=><button key={id} onClick={()=>remove(id)}>{byId[id].name}<X size={13}/></button>)}</div>
+}
+function Countries({dialog,pair,close,refresh}){
+  const [ids,set]=useState(pair.ids)
+  const adding=dialog==='add'
+  function toggle(id){
+    if(!adding){refresh(pick(pair,dialog,id));close();return}
+    set(ids.includes(id)?ids.filter(i=>i!==id):[...ids,id])
+  }
+  return <>
+    {adding&&<Chips ids={ids} remove={toggle}/>}
+    <Lookup pool={countries.filter(c=>dialog==='to'?!pair.ids.includes(c.id):c.id!==pair.target)}
+      metric={pair.metric} select={toggle} chosen={adding?ids:[]}/>
+    {adding&&<button className="primary wide" disabled={!ids.length} onClick={()=>{refresh({...pair,ids});close()}}>
+      Compare {ids.length} {ids.length===1?'country':'countries'} <ArrowRight/></button>}
+  </>
+}
+
+function startRound(metric,guess){
+  const target=sample(countries.filter(c=>c[metric]>120000&&c[metric]<3500000))
+  const pool=countries.filter(c=>c[metric]<target[metric])
+  const ids=guess?[sample(pool.filter(c=>c[metric]>target[metric]*.07)).id]:[]
+  return {target,pool,ids}
+}
+function Challenge({dialog,pair,close,refresh}){
+  const guess=dialog==='guess',metric=pair.metric
+  const [round,set]=useState(()=>startRound(metric,guess))
+  const {target,pool,ids}=round
+  const [estimate,setEstimate]=useState(50)
+  const [reveal,show]=useState(false)
+  const actual=compare(ids,target.id,metric).ratio
+  const error=Math.abs(actual*100-(guess?estimate:100))
+  const toggle=id=>set({...round,ids:ids.includes(id)?ids.filter(i=>i!==id):[...ids,id]})
+  return <>
+    <p>{guess?'What percentage of '+target.name+' would '+byId[ids[0]].name+' fill?':
+      'Choose at least two countries to get as close as you can to the area of '+target.name+'.'} Use {metric} area.</p>
+    <div className="round">{guess&&<><Flag id={ids[0]}/>{byId[ids[0]].name}<ArrowRight/></>}<Flag id={target.id}/>{target.name}</div>
+    {reveal?<div className="score">
+      <strong>{Math.max(0,100-Math.round(error))}<small> / 100 pts</small></strong>
+      <p>{guess?'Your guess was '+estimate+'%. ':''}The actual fill is <b>{percent(actual)}</b>. You were {number(error)} percentage points away.</p>
+      <button className="primary wide" onClick={()=>{refresh({ids,target:target.id,metric});close()}}>See it pour <Waves/></button>
+      <button className="secondary wide" onClick={()=>{set(startRound(metric,guess));setEstimate(50);show(false)}}>Play again</button>
+    </div>:<>
+      {guess?<div className="score"><strong>{estimate}%</strong><input aria-label="Your guess" type="range" min="0" max="100" value={estimate} style={{'--p':estimate+'%'}} onChange={e=>setEstimate(Number(e.target.value))}/></div>:
+        <><Chips ids={ids} remove={toggle}/><Lookup pool={pool} chosen={ids} select={toggle}/></>}
+      <button className="primary wide" disabled={!guess&&ids.length<2} onClick={()=>show(true)}>Reveal result <ArrowRight/></button>
+    </>}
+  </>
+}
+
+function Guide(){
+  return <>
+    <p>Pick a country to pour from and one to fill. Each drop represents area, measured in square kilometres. Total area includes inland water. Land area excludes it.</p>
+    <p>Click any country on the map, or search by selecting a country name in the panel. Drag to move, pinch or scroll to zoom. Use <b>Combine</b> to mix countries.</p>
+    <p>On the map, the target stays full when it overflows. Open <b>Compare</b> to see the extra copies. More than ten containers are grouped with a multiplier. Close-ups are sized individually, with distant small islands sometimes omitted.</p>
+    <p>Country boundaries and relief by <a href="https://naturalearthdata.com" rel="noreferrer" target="_blank">Natural Earth</a>. Areas adapted from <a href="https://en.wikipedia.org/wiki/List_of_countries_and_dependencies_by_area" rel="noreferrer" target="_blank">Wikipedia contributors</a> (CC BY-SA 4.0), the World Bank and the World Factbook. Flags by Flagpedia. Boundaries and area estimates vary by source.</p>
+  </>
+}
+
+export default function Dialogs(props){
+  const {dialog,show,close}=props
+  const ref=useRef(null)
+  const game=dialog==='guess'||dialog==='match'
+  useEffect(()=>{
+    const el=ref.current
+    el.showModal()
+    el.querySelector('input[type=search]')?.focus()
+    return ()=>el.close()
+  },[dialog])
+  return <dialog ref={ref} aria-labelledby="title" onCancel={close} onClick={e=>{
+    if(e.target===e.currentTarget){
+      const r=ref.current.getBoundingClientRect()
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()
+    }
+  }}>
+    <div className="dialog-head">
+      {game&&<button title="Back" onClick={()=>show('games')}><ArrowLeft/></button>}
+      <h2 id="title">{names[dialog]}</h2>
+      <button aria-label="Close" onClick={close}><X/></button>
+    </div>
+    {['from','to','add'].includes(dialog)&&<Countries {...props}/>}
+    {dialog==='help'&&<Guide/>}
+    {dialog==='share'&&<Share {...props}/>}
+    {dialog==='games'&&<>
+      <button className="game" onClick={()=>show('guess')}><Waves/><span>Guess the fill<small>Predict the percentage before the pour.</small></span><ArrowRight/></button>
+      <button className="game" onClick={()=>show('match')}><Target/><span>Fill to 100%<small>Mix countries to match a target area.</small></span><ArrowRight/></button>
+    </>}
+    {game&&<Challenge {...props}/>}
+  </dialog>
+}
