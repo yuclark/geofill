@@ -1,8 +1,8 @@
 // Keep the full atlas usable without a connection. Optional datasets are
 // cached on first use so installing does not force a satellite download.
-const name = 'geofill-shell-v1'
+const name = 'geofill-shell-v2'
 const core = ['/atlas.json','/relief.webp','/manifest.webmanifest','/app-192.png','/app-512.png']
-const optional = ['/population.json','/satellite.webp']
+const optional = ['/population.json','/population-history.json','/satellite.webp']
 
 async function saveHome(response){
   if(!response.ok || !response.headers.get('content-type')?.includes('text/html'))return
