@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080f1e">
+  <title>GeoFill · Compare country sizes</title>
+  <link rel="icon" href="./mark.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="top">
+      <a class="brand" href="./"><img src="./mark.svg" alt="">Geo<span>Fill</span></a>
+      <nav aria-label="Views">
+        <button data-icon="compare" id="compare" aria-pressed="true">Compare</button>
+        <button data-icon="globe" id="map" aria-pressed="false">Map</button>
+        <button data-icon="trophy" id="games">Challenges</button>
+      </nav>
+      <div class="links">
+        <button class="bare" data-icon="help" id="help" aria-label="How GeoFill works" title="How GeoFill works"></button>
+        <button data-icon="share" id="share">Share</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <svg id="terrain" aria-hidden="true" viewBox="0 0 1500 900" preserveAspectRatio="none"></svg>
+    <div id="workspace">
+      <div class="toolbar">
+        <label class="area" data-icon="layers">
+          <select id="metric" aria-label="Area measurement"><option value="total">Total area</option><option value="land">Land area</option></select>
+        </label>
+        <button class="bare" id="random" data-icon="shuffle">Random</button>
+      </div>
+      <section id="pickers" aria-label="Choose countries">
+        <div class="choice">
+          <button class="picker" id="from"></button>
+          <button id="add" aria-label="Combine countries" title="Combine countries" data-icon="plus"></button>
+        </div>
+        <button id="swap" data-icon="swap" aria-label="Swap countries" title="Swap countries"></button>
+        <div class="choice"><button class="picker" id="to"></button></div>
+      </section>
+      <section id="scene" aria-label="Country comparison">
+        <canvas id="vessels"></canvas>
+        <div class="flow" aria-hidden="true">
+          <svg viewBox="0 0 182 40"><path d="M2 20H171" stroke-dasharray="3 7"/><path d="m165 13 8 7-8 7"/></svg>
+          <span data-icon="drop"></span>
+        </div>
+      </section>
+      <section id="world" hidden></section>
+      <section id="result">
+        <h1 id="statement">Loading countries…</h1>
+        <p id="detail"></p>
+      </section>
+      <section id="controls" aria-label="Liquid playback">
+        <button id="play" class="primary" aria-label="Replay animation" disabled>Replay</button>
+        <input type="range" id="timeline" min="0" max="1000" value="0" aria-label="Pour progress">
+        <output id="amount"></output>
+        <button id="speed" title="Change playback speed" aria-label="Playback speed">1×</button>
+      </section>
+    </div>
+  </main>
+  <dialog id="modal" aria-labelledby="modal-title">
+    <div class="modal-head"><h2 id="modal-title"></h2><button id="close" data-icon="close" aria-label="Close"></button></div>
+    <div id="content"></div>
+  </dialog>
+  <div id="notice" role="status"></div>
+</body>
+</html>

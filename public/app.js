@@ -1,0 +1,218 @@
+import { countries,byId } from './areas.js'
+import flags from './flags.js'
+import { icon,addIcons } from './icons.js'
+import { area,compare,percent,ratioText,clamp,number } from './engine.js'
+import { loadAtlas,fit,drawGroup } from './liquid.js'
+
+const $=id=>document.getElementById(id)
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const state={ids:['PH'],target:'MN',metric:'total',mode:'compare',progress:0,playing:false,speed:1}
+let ready=false, frame=0, last=0, messageTimer, value
+const flag=id=>'<img class="flag" src="'+flags[id]+'" alt="">'
+const name=id=>byId[id].name
+const sourceName=()=>state.ids.length===1?name(state.ids[0]):state.ids.length+' countries'
+const article=id=>['PH','US','GB','NL','AE','BS','MV','SC','DO','CF','CZ','CD','CG','GM','SB','MH'].includes(id)?'the '+name(id):name(id)
+const capital=s=>s[0].toUpperCase()+s.slice(1)
+const sourceText=()=>state.ids.length===1?capital(article(state.ids[0])):sourceName()
+const liveSource=()=>state.ids.reduce((v,id)=>v+byId[id][state.metric],0)
+
+function contours(){
+  let lines=''
+  for(let i=0;i<24;i++){
+    const d=i*15
+    lines+='<path d="M-50 '+(100+d)+' C'+(270+d)+' '+(-70+d)+' '+(-60+d)+' '+(420+d)+' '+(80+d)+' '+(530+d)+' S'+(440+d)+' '+(750+d)+' '+(145+d)+' 1040"/>'
+  }
+  $('terrain').innerHTML='<g transform="translate(-245 -10)">'+lines+'</g><g transform="translate(1745 875) rotate(180)">'+lines+'</g>'
+}
+function notify(text){
+  $('notice').textContent=text
+  clearTimeout(messageTimer)
+  messageTimer=setTimeout(()=>$('notice').textContent='',3200)
+}
+function modal(title,html){
+  $('modal-title').textContent=title
+  $('content').innerHTML=html
+  if(!$('modal').open) $('modal').showModal()
+}
+const close=()=>$('modal').close()
+
+const aliases={GB:'uk britain england',US:'usa america',PH:'pilipinas',KR:'korea republic',CZ:'czechia',TR:'türkiye',VN:'viet nam',TL:'east timor',CD:'drc congo kinshasa',CI:'cote d ivoire',MM:'burma',SZ:'swaziland',VA:'holy see'}
+const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+function choose(which){
+  const add=which==='add'
+  const from=which==='from'
+  modal(add?'Combine countries':from?'Pour from':'Fill into',
+    '<div class="chips" id="combined"></div><input id="query" type="search" autocomplete="off" placeholder="Search countries…" aria-label="Search countries"><div class="list" id="options"></div>'+
+    (add?'<button class="primary wide" id="done">Done</button>':''))
+  function update(){
+    const q=normalize($('query').value.trim())
+    const blocked=add?[...state.ids,state.target]:from?[state.target]:state.ids
+    const items=countries.filter(c=>!blocked.includes(c.id)&&
+      (normalize(c.name+' '+(aliases[c.id]||'')).includes(q)||c.id.toLowerCase()===q))
+    if(q) items.sort((a,b)=>Number(b.id.toLowerCase()===q)-Number(a.id.toLowerCase()===q) ||
+      Number(normalize(b.name).startsWith(q))-Number(normalize(a.name).startsWith(q)))
+    $('options').innerHTML=items.map(c=>'<button data-id="'+c.id+'">'+flag(c.id)+c.name+
+      '<small>'+area(c[state.metric])+'</small></button>').join('')||'<p>No other countries found.</p>'
+    $('options').scrollTop=0
+    $('combined').hidden=!add
+    if(add) $('combined').innerHTML=state.ids.map(id=>'<button data-remove="'+id+'" '+
+      (state.ids.length===1?'disabled':'')+'>'+name(id)+icon('close')+'</button>').join('')
+  }
+  $('combined').onclick=e=>{
+    const button=e.target.closest('[data-remove]')
+    if(button&&state.ids.length>1){
+      state.ids=state.ids.filter(id=>id!==button.dataset.remove)
+      update(); refresh(false)
+    }
+  }
+  $('query').oninput=update
+  $('query').onkeydown=e=>{if(e.key==='Enter') $('options').querySelector('button')?.click()}
+  $('options').onclick=e=>{
+    const id=e.target.closest('button')?.dataset.id
+    if(!id) return
+    if(add){
+      state.ids.push(id)
+      $('query').value=''
+      update();refresh(false);$('query').focus()
+    }else{
+      if(from) state.ids=[id]
+      else state.target=id
+      close();refresh()
+    }
+  }
+  if(add) $('done').onclick=()=>{close();refresh()}
+  $('query').focus()
+  update()
+}
+
+function selector(el,id,label,amount){
+  el.innerHTML=flag(id)+'<span><b>'+label+'</b><small>'+area(amount)+'</small></span>'+icon('down')
+  el.title=label
+}
+function describe(){
+  const {full,fraction,ratio}=value
+  const p=state.progress
+  const subject=sourceText()
+  const dest=article(state.target)
+  const verb=state.ids.length===1?' fills ':' fill '
+  const partial=ratio<=1
+  const result=partial?percent(p*ratio):ratioText(p*ratio)+'×'
+  $('statement').innerHTML=subject+verb+'<strong>'+result+'</strong> '+(partial?'of ':'')+dest
+  let detail
+  if(ratio<1) detail=capital(dest)+' is <b>'+ratioText(1/ratio)+'×</b> the size of '+(state.ids.length===1?article(state.ids[0]):'the selected countries combined')+'.'
+  else if(ratio===1) detail='An exact match in '+state.metric+' area.'
+  else detail='<b>'+number(full)+'</b> full '+(full===1?'container':'containers')+
+    (fraction?' and <b>'+percent(fraction)+'</b> of the next one.':' with nothing left over.')
+  $('detail').innerHTML=detail
+  $('amount').textContent=area(p===1?value.source:Math.round(value.source*p*100)/100)+' poured'
+  $('timeline').value=Math.round(p*1000)
+  $('timeline').style.setProperty('--p',p*100+'%')
+  $('timeline').setAttribute('aria-valuetext',percent(p)+' poured')
+}
+function playback(){
+  const action=state.playing?'Pause':state.progress>=1?'Replay':'Play'
+  $('play').innerHTML=icon(action.toLowerCase())+action
+  $('play').setAttribute('aria-label',action+' animation')
+  $('scene').classList.toggle('pouring',state.playing)
+}
+function draw(time){
+  if(!ready)return
+  const {ctx,w,h}=fit($('vessels'))
+  const width=w*(w<620?.45:.41)
+  const center=(w-Math.min(60,w*.13))/4
+  const left=Math.max(0,center-width/2)
+  drawGroup(ctx,{x:left,y:0,w:width,h},state.ids,value,state.progress,time,true)
+  drawGroup(ctx,{x:w-left-width,y:0,w:width,h},[state.target],value,state.progress,time,false)
+}
+function animate(now){
+  frame=0
+  if(!ready)return
+  const elapsed=Math.min(60,now-last)
+  if(elapsed<30&&!state.playing){schedule();return}
+  last=now
+  if(state.playing){
+    const duration=2350+Math.min(7,Math.floor(value.ratio))*380
+    state.progress=clamp(state.progress+elapsed*state.speed/duration)
+    if(state.progress===1){
+      state.playing=false
+      playback()
+    }
+    describe()
+  }
+  draw(reduced.matches?0:now/1000)
+  if(state.playing||(!reduced.matches&&!$('modal').open))schedule()
+}
+function schedule(){
+  if(!frame)frame=requestAnimationFrame(animate)
+}
+function refresh(auto=true){
+  value=compare(state.ids,state.target,state.metric)
+  selector($('from'),state.ids[0],sourceName(),value.source)
+  selector($('to'),state.target,name(state.target),value.target)
+  $('metric').value=state.metric
+  state.playing=ready&&auto&&!reduced.matches
+  state.progress=state.playing?0:1
+  playback();describe();schedule()
+}
+function random(){
+  const sample=arr=>arr[Math.floor(Math.random()*arr.length)]
+  const a=sample(countries.filter(c=>c.total>10000))
+  const b=sample(countries.filter(c=>c.id!==a.id&&c.total>a.total*.22&&c.total<a.total*12))
+  state.ids=[a.id];state.target=b.id;refresh()
+}
+function help(){
+  modal('How GeoFill works','<p>Pick a source on the left and a destination on the right. Water represents area in square kilometres. Use <b>+</b> to combine sources.</p>'+
+    '<p>The source drains as the destination fills. Each extra outline holds another full country. After ten containers, a multiplier groups the full ones.</p>'+
+    '<p>Outlines are scaled separately for readability. Water levels follow the area inside each outline, including islands. Remote outlying islands may be omitted in close-ups.</p>'+
+    '<p>Total area includes water. Land area excludes it. Definitions vary by country.</p>'+
+    '<p>Outlines by <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>. Figures adapted from <a href="https://en.wikipedia.org/wiki/List_of_countries_and_dependencies_by_area" target="_blank" rel="noopener">Wikipedia contributors</a> (CC BY-SA 4.0), FAO and the World Factbook. Flags by Flagpedia.</p>')
+}
+
+addIcons()
+contours()
+document.querySelector('.area').insertAdjacentHTML('beforeend',icon('down'))
+$('help').onclick=help
+$('close').onclick=close
+$('modal').onclick=e=>{if(e.target===$('modal')&&e.offsetX<0)close()}
+$('modal').onclose=schedule
+$('from').onclick=()=>choose(state.ids.length===1?'from':'add')
+$('add').onclick=()=>choose('add')
+$('to').onclick=()=>choose('to')
+$('swap').onclick=()=>{
+  const first=state.ids[0]
+  state.ids[0]=state.target
+  state.target=first
+  if(state.ids.length>1)notify('Swapped the first source with the destination.')
+  if(!reduced.matches) $('swap').animate([{rotate:'0deg'},{rotate:'180deg'}],{duration:350})
+  refresh()
+}
+$('metric').onchange=e=>{state.metric=e.target.value;refresh()}
+$('random').onclick=random
+$('speed').onclick=()=>{
+  const rates=[1,1.5,2,.5]
+  state.speed=rates[(rates.indexOf(state.speed)+1)%rates.length]
+  $('speed').textContent=state.speed+'×'
+}
+$('play').onclick=()=>{
+  if(state.progress===1)state.progress=0
+  state.playing=!state.playing
+  playback();schedule()
+}
+$('timeline').oninput=e=>{
+  state.progress=e.target.value/1000
+  state.playing=false
+  playback();describe();schedule()
+}
+window.addEventListener('resize',schedule)
+reduced.addEventListener('change',schedule)
+refresh(false)
+try {
+  const atlas=await loadAtlas()
+  ready=true
+  $('play').disabled=false
+  refresh()
+} catch(error){
+  console.error(error)
+  $('statement').textContent='Could not load the atlas.'
+  $('detail').textContent='Refresh this page to try again.'
+}
