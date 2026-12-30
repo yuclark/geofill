@@ -126,10 +126,18 @@ export default function Atlas({atlas,reliefUrl,satelliteUrl='/satellite.webp',id
         const pair=[items[target],{id:ids[0],focus:overlayBounds(overlay)}]
         const top=Math.min(80,Math.max(0,h-bottom-120))
         const next=cameraFor(pair,[ids[0],target],w,h-top,left,bottom)
+        next.k=Math.max(next.k,minScale(h,bottom))
         next.y=clampY(next.y-top/(2*next.k),next.k,h,bottom)
         return next
       }
-      return cameraFor(world,all?[]:[...ids,target].filter(Boolean),w,h,left,bottom)
+      // Keep both flag labels below the search tools in portrait mode.
+      const top=!all&&w<=740&&!left&&!live.current.cinematic?Math.min(82,Math.max(0,h-bottom-180)):0
+      const next=cameraFor(world,all?[]:[...ids,target].filter(Boolean),w,h-top,left,bottom)
+      if(top){
+        next.k=Math.max(next.k,minScale(h,bottom))
+        next.y=clampY(next.y-top/(2*next.k),next.k,h,bottom)
+      }
+      return next
     }
     const resize=()=>{
       w=canvas.clientWidth;h=canvas.clientHeight;dpr=Math.min(devicePixelRatio||1,w<=740?1.5:2)
@@ -159,7 +167,7 @@ export default function Atlas({atlas,reliefUrl,satelliteUrl='/satellite.webp',id
       const worldX=nearestX(item.center[0],cam.x+left/(2*cam.k))
       const [x,y]=screen(cam,w,h,[worldX,top?b.y:b.y+b.h])
       const topEdge=top?y-8-el.offsetHeight:y+8
-      const visible=x>left&&x<w&&topEdge>=0&&topEdge+el.offsetHeight<=h-bottom
+      const visible=x>left&&x<w&&topEdge>=(w<=740&&!left?55:0)&&topEdge+el.offsetHeight<=h-bottom
       el.style.visibility=visible?'visible':'hidden'
       el.style.left=clamp(x,el.offsetWidth/2+6,w-el.offsetWidth/2-6)+'px'
       el.style.top=(top?y-8:y+8)+'px'
@@ -381,7 +389,7 @@ export default function Atlas({atlas,reliefUrl,satelliteUrl='/satellite.webp',id
     <div ref={searchRef} className={'map-search'+(searchOpen?' open':'')}>
       <label className="map-search-box paper">
         <Search size={16}/>
-        <input type="search" value={query} placeholder="Find any country on map…" aria-label="Find a country on the map"
+        <input type="search" value={query} placeholder="Find a country" aria-label="Find a country on the map"
           onFocus={()=>{setStylesOpen(false);setSearchOpen(true)}}
           onChange={e=>{setQuery(e.target.value);setSearchOpen(true)}}
           onKeyDown={e=>{
