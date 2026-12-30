@@ -252,7 +252,7 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
         <Pour {...{...pair,result,reduced,progress}}/>}</div>:
         <div className="loading">{failed?<button onClick={()=>location.reload()}>Retry loading the atlas</button>:'Loading the atlas…'}</div>}
       <section ref={sheet.panel} {...sheet.gestures} inert={!panelOpen||fullScreen} hidden={fullScreen} className={'panel paper'+(mini?' mini':step===2?' expanded':'')+(panelOpen?'':' is-hidden')} aria-label="Country comparison" aria-hidden={!panelOpen}>
-        <button className="sheet-handle" type="button" aria-label={step===2?'Collapse sheet':'Expand sheet'} onClick={()=>setStep((step+1)%3)}><span/></button>
+        <button className="sheet-handle" type="button" aria-label={step===2?'Collapse sheet':'Expand sheet'} onClick={()=>setStep((step+1)%3)}><span/>{step===1&&hasPair&&progress===1&&options.length>0&&<small>Next pours</small>}</button>
         <div className="panel-head">
           <label><Layers size={16}/><select value={metric} aria-label="Comparison measurement" onChange={e=>refresh({...pair,metric:e.target.value})}>
             <option value="total">Total area</option><option value="land">Land area</option><option value="population">Population</option>
@@ -264,7 +264,7 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
             <button title="Hide panel" aria-label="Hide panel" onClick={()=>setPanelOpen(false)}><X/></button>
           </div>
         </div>
-        {mini?<button className="summary" onClick={()=>setMini(false)}>{hasPair?<><Flag id={ids[0]}/><ArrowRightLeft/><Flag id={target}/><b>{percent(amount)}</b></>:<span>Pick countries to compare</span>}</button>:<>
+        {mini?<button className="summary" onClick={()=>setMini(false)}>{hasPair?<><Flag id={ids[0]}/><ArrowRightLeft/><Flag id={target}/><b>{formatted}</b></>:<span>Pick countries to compare</span>}</button>:<>
           <div className="choices">
             {slot(true)}
             <div className="separator"><button disabled={isEmpty} title={ids.length>1?'Swap the first source and destination':'Swap countries'} onClick={()=>choose('swap')}><ArrowDownUp/></button></div>

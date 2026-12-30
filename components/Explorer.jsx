@@ -8,7 +8,7 @@ import {Flag} from './Pour'
 function readList(key){
   try{
     const list=JSON.parse(localStorage.getItem(key))
-    if(Array.isArray(list))return list.filter(validPair).slice(0,100)
+    if(Array.isArray(list))return list.filter(validPair)
   }catch{}
   return []
 }
@@ -78,8 +78,8 @@ export function Settings({prefs,change,cinema,hasPair,show,install,offline}){
       </select>
     </label>
     {prefs.unit==='pitch'&&<small>One football pitch measures 105 m × 68 m.</small>}
-    <button aria-pressed={prefs.dark} onClick={()=>change('dark',!prefs.dark)}><Moon/>Dark mode {prefs.dark&&<Check/>}</button>
-    <button aria-pressed={prefs.sound} onClick={()=>change('sound',!prefs.sound)}><Volume2/>Pour sounds {prefs.sound&&<Check/>}</button>
+    <button aria-label="Dark mode" aria-pressed={prefs.dark} onClick={()=>change('dark',!prefs.dark)}><Moon/>Dark mode {prefs.dark&&<Check/>}</button>
+    <button aria-label="Pour sounds" aria-pressed={prefs.sound} onClick={()=>change('sound',!prefs.sound)}><Volume2/>Pour sounds {prefs.sound&&<Check/>}</button>
     <button disabled={!hasPair} onClick={cinema}><Clapperboard/>Cinematic replay</button>
     {!offline&&<a href="/learn"><BookOpen/>Explore geography</a>}
     <button onClick={()=>show('help')}><CircleHelp/>How GeoFill works</button>
@@ -108,7 +108,7 @@ export function Suggestions({options,choose}){
     {options.map(({pair,ratio,add})=><button key={keyFor(pair)} onClick={()=>choose(pair)}>
       <Flag id={add||pair.target}/>
       <span>{add?'Add ':'Compare with '}{byId[add||pair.target].name}</span>
-      <b>{percent(ratio)}</b>
+      <b>{ratio!==1&&percent(ratio)==='100%'?'≈100%':percent(ratio)}</b>
     </button>)}
   </div>
 }

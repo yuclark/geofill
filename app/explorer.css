@@ -107,3 +107,11 @@
 .night .map-search-box input::placeholder{color:var(--gray)}
 .night .panel-controls button:hover:not(:disabled){background:var(--foam);color:var(--blue)}
 .night select option{background:var(--surface)}
+.night nav button:before{background:var(--foam)}
+@media(max-width:740px) and (min-height:481px), (max-width:740px) and (orientation:portrait){
+  .panel:not(.expanded) .next-pours{display:none}
+  .sheet-handle small{position:absolute;right:4px;font-size:11px;color:var(--blue)}
+  .panel .panel-controls{margin-right:0}
+  .stage .panel.expanded{height:min(69dvh,525px)}
+  .stage:not(.panel-closed,.panel-mini) figure>div{height:clamp(106px,calc(100dvh - var(--sheet) - 294px),30dvh)}
+}
