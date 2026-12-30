@@ -33,6 +33,11 @@
 .explorer-settings svg+svg{margin-left:auto}
 .explorer-settings small{display:block;color:var(--gray);padding:6px 0}
 .explorer-settings button[aria-pressed=false]:after{content:"Off";margin-left:auto;color:var(--gray);font-weight:450}
+dialog.dialog-wide{width:min(640px,calc(100vw - 24px));overflow-y:auto}
+.solver-shortcut{display:flex;align-items:center;gap:9px;width:100%;padding:10px 12px;margin-bottom:12px;border-radius:12px;background:#edf3ff;border:1px solid #d0dffc;color:#1b45cd;font-size:13.5px;font-weight:620;text-align:left;white-space:normal}
+.solver-shortcut span{flex:1;min-width:0}
+.solver-shortcut svg{width:16px;height:16px}
+@media(hover:hover){.solver-shortcut:hover{background:#e1ebff;border-color:#afc8fb;color:#1436a8}}
 .population-note{align-content:center;gap:16px;text-align:center;padding:0 18px 0 calc(var(--panel) + 2 * var(--gutter))}
 .cinema .panel,.cinema .panel-reopen{display:none}
 .cinema-controls{position:absolute;z-index:5;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;border-radius:16px;overflow:hidden}
@@ -108,6 +113,11 @@
 .night .panel-controls button:hover:not(:disabled){background:var(--foam);color:var(--blue)}
 .night select option{background:var(--surface)}
 .night nav button:before{background:var(--foam)}
+main.night .solver-shortcut,.night .solver-shortcut{background:var(--foam);border-color:var(--hair);color:var(--blue)}
+@media(hover:hover){main.night .solver-shortcut:hover,.night .solver-shortcut:hover{background:#234666;border-color:#48749e;color:#b5d5ff}}
+@media(max-width:640px){
+  dialog.dialog-wide{width:100%;max-width:100%}
+}
 @media(max-width:740px) and (min-height:481px), (max-width:740px) and (orientation:portrait){
   .panel:not(.expanded) .next-pours{display:none}
   .sheet-handle small{position:absolute;right:4px;font-size:11px;color:var(--blue)}
