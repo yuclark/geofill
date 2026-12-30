@@ -27,3 +27,7 @@ No tokens or external map server are needed. All terrain, flags and boundary dat
 The map uses a cylindrical equal-area projection. The separate silhouettes use Lambert azimuthal equal-area projections. A scan of vertical columns measures the area beneath each wave, then a binary search sets the waterline. Small differences may be below pixel resolution. The numeric area table drives the comparison.
 
 See [SOURCES.md](SOURCES.md) for attribution, approximations, and terrain rebuilding instructions.
+
+## Portable preview
+
+Run `npm run portable` to bundle the same React interface and map assets into `dist/GeoFill.html`. Open that file directly in a browser without a server. The offline build supports PNG export and copying results, with URL sharing reserved for the hosted app.
