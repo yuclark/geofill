@@ -1,25 +1,37 @@
 # GeoFill
 
-A Next.js 16 and React 19 atlas for comparing country areas by pouring one into another. The map opens on the Philippines and Mongolia. Pick countries on the map, search by name or country code, or use Combine to add sources.
+**Live app:** [https://geofill-two.vercel.app](https://geofill-two.vercel.app) · [Popular Country Size Comparisons](https://geofill-two.vercel.app/compare)
+
+A Next.js 16 and React 19 equal-area world atlas for comparing the true size of countries by pouring one into another without Mercator distortion. The map opens on the Philippines and Mongolia. Pick countries on the endless globe, search tiny nations directly from the map search bar, or use Combine to pour multiple countries together.
 
 ![Map layer showing the Philippines filling southern Mongolia](docs/atlas.png)
+
+## Try popular comparisons
+
+- [Philippines vs Mongolia](https://geofill-two.vercel.app/compare/philippines-vs-mongolia)
+- [United States vs China](https://geofill-two.vercel.app/compare/united-states-vs-china)
+- [Greenland vs India](https://geofill-two.vercel.app/compare/greenland-vs-india)
+- [Japan vs Brazil](https://geofill-two.vercel.app/compare/japan-vs-brazil)
+- [Canada vs Cyprus (1,080 exact copies)](https://geofill-two.vercel.app/compare/canada-vs-cyprus)
+- [Russia vs Vatican City (38.8M exact copies)](https://geofill-two.vercel.app/compare/russia-vs-vatican-city)
+- [Browse all 60+ popular comparisons →](https://geofill-two.vercel.app/compare)
 
 ## Run locally
 
 Use Node.js 22.12 or newer. Install locked packages with `npm ci` on a new checkout. This workspace already has the dependencies installed.
 
 - `npm run dev` starts Next.js on [localhost:3000](http://localhost:3000).
-- `npm test` checks geometry, search, map fitting, hit detection, selection rules and changes in rendered liquid area.
-- `npm run build` compiles the production app. Run `npm start` to serve that build locally.
+- `npm test` checks geometry, search, map fitting, hit detection, selection rules, exact-copy layout, SEO slugs, and rendered liquid area.
+- `npm run build` compiles the production app and prerenders the static comparison routes, `sitemap.xml`, and `robots.txt`. Run `npm start` to serve that build locally.
 - `node scripts/preview.mjs` regenerates the map illustration above with the same projection and drawing functions as the app. It excludes the React interface.
 
 No tokens or external map server are needed. All terrain, flags and boundary data are local.
 
 ## Interaction
 
-- Pan by dragging and zoom by scrolling or pinching. Fit restores the selected pair. The globe button fits the world.
-- Click a country to use it as a source or destination or add it to a mixture. Swap exchanges the first source with the destination. Choose total or land area and use the playback controls to replay, pause or scrub.
-- Compare shows separate silhouettes sized for readability. The map stays full when a destination overflows. Compare draws up to ten copies individually and groups larger numbers with a multiplier.
+- Pan endlessly east or west across the wrapping globe and zoom by scrolling or pinching. Use the top-right map search bar to jump straight to tiny countries like Vatican City, Monaco, or Singapore.
+- Click a country to use it as a source or destination or add it to a mixture. Hide or minimize the floating panel anytime for a full-screen map. Swap exchanges the first source with the destination. Choose total or land area and use the playback controls to replay, pause or scrub.
+- Compare renders exact individual silhouettes—over a thousand at a glance with Retina sprite caching, and smoothly scrollable virtualized grids for massive multi-million ratios.
 - Challenges includes percentage guessing and a multiple-country fill target. Share generates a PNG, text, or a URL for the current host. Localhost links require a local copy of the running app.
 
 ## Geography
