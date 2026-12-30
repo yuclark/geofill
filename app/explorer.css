@@ -102,7 +102,7 @@
 .night.compare .stage{background:radial-gradient(#a2c6e124 .8px,transparent 1px) center/18px 18px,#0b2036}
 .night :is(header,.paper,.map-tools>div,.tag,.tag:before,dialog,.separator button,.transfer,.vessel-status,.vessel-jumps){background:var(--surface);color:var(--ink)}
 .night :is(.readout p,.game small,dialog p,figure small,.pour p,.panel-head label,.panel-controls button,.map-search-box,.picker.empty b,.vessel-jumps button,.tour-body p,nav button:not([aria-pressed=true])){color:var(--gray)}
-.night :is(.panel-clear,.credit,.round,.track button,.find,.chips button,.add,.flag-empty,.tour-hint,.map-search-acts button,.pick-map button,.map-search-row.active,.map-search-row:hover,.options button:hover,.game:hover,nav button:before,.vessel-wrap.is-virtual .vessel-scroll){background:var(--foam);color:var(--ink)}
+.night :is(.credit,.round,.track button,.find,.chips button,.add,.flag-empty,.tour-hint,.map-search-acts button,.pick-map button,.map-search-row.active,.map-search-row:hover,.options button:hover,.game:hover,nav button:before,.vessel-wrap.is-virtual .vessel-scroll){background:var(--foam);color:var(--ink)}
 .night .primary{background:#2556dd;color:white}
 .night .map-search-box input::placeholder{color:var(--gray)}
 .night .panel-controls button:hover:not(:disabled){background:var(--foam);color:var(--blue)}
