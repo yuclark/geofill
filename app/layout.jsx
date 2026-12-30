@@ -1,4 +1,5 @@
 import localFont from 'next/font/local'
+import {SITE_NAME, SITE_URL} from '../lib/seo'
 import './globals.css'
 
 const geist = localFont({
@@ -9,8 +10,64 @@ const geist = localFont({
 })
 
 export const metadata = {
-  title: 'GeoFill — Map of country sizes',
-  description: 'Pour one country into another to explore how their areas compare.'
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'GeoFill — True Size of Countries: Interactive Country Size Comparison Map',
+    template: '%s | GeoFill'
+  },
+  description: 'Compare the true size of countries on an equal-area world map by pouring one country into another. Explore real land areas in km², exact overflow copies, and distortion-free country comparisons.',
+  applicationName: SITE_NAME,
+  keywords: [
+    'true size of countries',
+    'true size map',
+    'compare country sizes',
+    'country size comparison',
+    'country area comparison',
+    'equal area world map',
+    'Mercator distortion map',
+    'interactive world map',
+    'how big is country',
+    'GeoFill'
+  ],
+  authors: [{name: SITE_NAME}],
+  creator: SITE_NAME,
+  alternates: {
+    canonical: '/'
+  },
+  openGraph: {
+    type: 'website',
+    siteName: SITE_NAME,
+    url: SITE_URL,
+    title: 'GeoFill — True Size of Countries: Interactive Country Size Comparison Map',
+    description: 'Pour one country into another on an equal-area map to see real country sizes, exact percentages, and true overflow copies without Mercator distortion.',
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'GeoFill equal-area map showing the Philippines poured into Mongolia at 19.18%'
+      }
+    ]
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'GeoFill — True Size of Countries Map',
+    description: 'Pour any country into another to compare real country sizes and exact overflow copies without Mercator distortion.',
+    images: ['/og-image.png']
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1
+    }
+  },
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? {google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION}
+    : undefined
 }
 
 export default function Layout({children}) {
