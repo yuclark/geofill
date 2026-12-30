@@ -9,6 +9,13 @@ const geist = localFont({
   variable: '--geist'
 })
 
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#ffffff'
+}
+
 export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
