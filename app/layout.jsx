@@ -65,9 +65,9 @@ export const metadata = {
       'max-snippet': -1
     }
   },
-  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
-    ? {google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION}
-    : undefined
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || 'z1EK7LlthObTWntj9-3h-blAgMQREJ7y8ORih83edkI'
+  }
 }
 
 export default function Layout({children}) {
