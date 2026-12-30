@@ -51,7 +51,7 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
   const options=useMemo(()=>suggestions(pair,result),[pair,result])
   const ready=!result.missing.length&&(!people||!!population)
   const library=useLibrary(pair,!!atlas&&ready&&!embedded)
-  const fx=usePlaybackEffects({playing:playing&&!dialog&&!tour,progress,result,reduced,sound:prefs.sound})
+  const fx=usePlaybackEffects({playing:ready&&playing&&!dialog&&!tour,progress,result,reduced,sound:prefs.sound})
   function move(direction){
     const index=library.index-direction
     if(library.recent[index]){
@@ -59,7 +59,7 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
       refresh(library.recent[index])
     }else if(direction>0)refresh(surprise(pair,population))
   }
-  const sheet=useSheet(panelOpen,step,setStep,move)
+  const sheet=useSheet(panelOpen,step,setStep,move,fullScreen)
   function change(key,value){
     if(key==='sound'&&value)fx.enable()
     const next={...prefs,[key]:value}
@@ -133,9 +133,9 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
   },[people,population,retry])
 
   useEffect(()=>{
-    if(people&&population&&ready&&atlas&&result.source&&result.target&&!reduced){
-      scrub(0)
-      setPlaying(true)
+    if(people&&population&&ready&&atlas&&result.source&&result.target){
+      scrub(reduced?1:0)
+      setPlaying(!reduced)
     }
   },[population])
 
@@ -251,7 +251,7 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
         <Atlas {...{...pair,result,atlas,reliefUrl,satelliteUrl,reduced,progress,onPick:choose,viewKey:step,panelOpen:panelOpen&&!fullScreen,dark:prefs.dark,cinematic:fullScreen,sheetHeight:fullScreen?0:sheet.height,population}}/>:
         <Pour {...{...pair,result,reduced,progress}}/>}</div>:
         <div className="loading">{failed?<button onClick={()=>location.reload()}>Retry loading the atlas</button>:'Loading the atlas…'}</div>}
-      <section ref={sheet.panel} {...sheet.gestures} inert={!panelOpen||fullScreen} hidden={fullScreen} className={'panel paper'+(mini?' mini':step===2?' expanded':'')+(panelOpen?'':' is-hidden')} aria-label="Country comparison" aria-hidden={!panelOpen}>
+      {!fullScreen&&<section ref={sheet.panel} {...sheet.gestures} inert={!panelOpen} className={'panel paper'+(mini?' mini':step===2?' expanded':'')+(panelOpen?'':' is-hidden')} aria-label="Country comparison" aria-hidden={!panelOpen}>
         <button className="sheet-handle" type="button" aria-label={step===2?'Collapse sheet':'Expand sheet'} onClick={()=>setStep((step+1)%3)}><span/>{step===1&&hasPair&&progress===1&&options.length>0&&<small>Next pours</small>}</button>
         <div className="panel-head">
           <label><Layers size={16}/><select value={metric} aria-label="Comparison measurement" onChange={e=>refresh({...pair,metric:e.target.value})}>
@@ -293,10 +293,10 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
             <button className="primary" disabled={!atlas||!hasPair} onClick={playback}>{playing?<Pause/>:progress===1?<RotateCcw/>:<Play/>}{action}</button>
             <button title="Surprise me" onClick={()=>refresh(surprise(pair,population))}><Shuffle/>Surprise me</button>
           </div>
-          {people&&population&&<small className="data-year">{population.year} population · Illustrative dots</small>}
+          {people&&population&&<small title={population.source} className="data-year">{population.year} population · Illustrative dots</small>}
           {hasPair&&progress===1&&<Suggestions options={options} choose={refresh}/>}
         </>}
-      </section>
+      </section>}
       <button hidden={fullScreen} className={'panel-reopen paper'+(panelOpen?'':' visible')} aria-hidden={panelOpen} tabIndex={panelOpen?-1:0}
         title="Show comparison panel" aria-label="Show comparison panel" onClick={()=>setPanelOpen(true)}>
         {hasPair?<><Flag id={ids[0]}/><ArrowRightLeft size={14}/><Flag id={target}/><strong>{formatted}</strong></>:<span>Compare</span>}<PanelLeftOpen size={16}/>

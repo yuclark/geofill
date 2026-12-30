@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 
-export default function useSheet(panelOpen,step,setStep,move){
+export default function useSheet(panelOpen,step,setStep,move,fullScreen){
   const panel=useRef(null)
   const start=useRef(null)
   const [height,setHeight]=useState()
@@ -16,7 +16,7 @@ export default function useSheet(panelOpen,step,setStep,move){
     window.addEventListener('resize',measure)
     measure()
     return ()=>{observer.disconnect();window.removeEventListener('resize',measure)}
-  },[panelOpen])
+  },[panelOpen,fullScreen])
   useEffect(()=>{if(panel.current)panel.current.scrollTop=0},[step])
   function begin(e){
     if(e.touches.length!==1||e.target.closest('input, select, button:not(.sheet-handle)'))return
