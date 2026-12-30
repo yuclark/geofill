@@ -11,7 +11,7 @@ import flags from '../lib/flags'
 function cameraBounds(w,h){
   const panel=document.querySelector('.panel')
   if(!panel)return [0,0]
-  if(w<=740)return [0,Math.min(panel.offsetHeight+16,h*.65)]
+  if(w<=740&&(!matchMedia('(max-height:480px) and (orientation:landscape)').matches||panel.classList.contains('mini')))return [0,Math.min(panel.offsetHeight+16,h*.65)]
   return [panel.offsetWidth+32,0]
 }
 
@@ -160,7 +160,7 @@ export default function Atlas({atlas,ids,target,progress,result,metric,reduced,o
       for(const [event,fn] of Object.entries(listeners))canvas.removeEventListener(event,fn)
     }
   },[atlas])
-  useEffect(()=>{controls.current?.focus()},[selected,viewKey])
+  useEffect(()=>{controls.current?.focus()},[selected,viewKey,result.ratio>1])
   return <section className="atlas" aria-label="Interactive map">
     <canvas ref={surface} aria-label="Drag to pan, scroll to zoom, or select countries from the panel."/>
     {[[ids[0],'origin-tag'],[target,'target-tag']].map(([id,role])=>

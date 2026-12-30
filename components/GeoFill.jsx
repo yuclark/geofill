@@ -51,7 +51,7 @@ export default function GeoFill(){
     let last=performance.now(),frame
     function tick(t){
       const duration=2400+Math.min(result.full,7)*340
-      const p=Math.min(1,current.current+Math.min(80,t-last)*speed/duration)
+      const p=Math.min(1,current.current+Math.max(0,Math.min(80,t-last))*speed/duration)
       last=t;scrub(p)
       if(p===1)setPlaying(false)
       else frame=requestAnimationFrame(tick)
@@ -72,7 +72,7 @@ export default function GeoFill(){
     const title=from?sourceName:destName
     return <div className={'slot '+(from?'src':'dest')}>
       <div className="slot-head"><span>{from?'Pour from':'Fill into'}</span>
-        {from&&<button className="add" onClick={()=>show('add')} title="Combine countries"><Plus size={15}/>{ids.length>1?'Edit':'Combine'}</button>}
+        {from&&<button className="add" aria-label="Combine countries" onClick={()=>show('add')} title="Combine countries"><Plus size={15}/>{ids.length>1?'Edit':'Combine'}</button>}
       </div>
       <button className="picker" onClick={()=>show(from?'from':'to')} aria-label={(from?'Source country, ':'Destination country, ')+title}>
         <Flag id={id}/><span><b>{title}</b><small>{area(from?result.source:result.target)}</small></span><ChevronDown size={17}/>
@@ -82,6 +82,10 @@ export default function GeoFill(){
   const action=playing?'Pause':progress>=1?'Replay fill':'Play fill'
   const amount=progress*result.ratio
   const multiple=result.ratio>1
+  // The compact panel only has room for the currently filling vessel.
+  const partial=amount>0 && amount%1===0 ? 1 : amount%1
+  const cardResult=multiple?{...result,ratio:1,full:1,fraction:0}:result
+  const formatted=multiple?ratioText(amount)+'×':percent(amount)
   return <main className={mode}>
     <header>
       <button className="logo" onClick={reset} aria-label="GeoFill home"><img src="/icon.svg" alt=""/>Geo<span>Fill</span></button>
@@ -114,14 +118,17 @@ export default function GeoFill(){
             {slot(false)}
           </div>
           <div className="readout">
-            <div><strong>{multiple?ratioText(amount)+'×':percent(amount)}</strong>
+            <div><strong className={formatted.length>8?'long':''}>{formatted}</strong>
               <p>{multiple?'the area of ':'of '}<b>{destName}</b>{multiple?'':' filled'}</p></div>
-            {atlas&&<Vessel ids={[target]} result={result} progress={progress} reduced={reduced}/>}
+            {atlas&&<Vessel ids={[target]} result={cardResult} progress={multiple?partial:progress} reduced={reduced}/>}
           </div>
+          {multiple&&<button className="overflow-link" onClick={()=>setMode('compare')}>
+            {Math.floor(amount).toLocaleString('en-US')} full + {percent(amount%1)} extra {mode==='map'&&<span>See copies →</span>}
+          </button>}
           <div className="track">
             <input type="range" aria-label="Pour progress" min="0" max="1000" value={Math.round(progress*1000)}
               style={{'--p':progress*100+'%'}} onChange={e=>{setPlaying(false);scrub(Number(e.target.value)/1000)}}/>
-            <div><span>{area(progress*result.source)} poured</span><button title="Playback speed" onClick={()=>setSpeed(speed===1?1.5:speed===1.5?2:speed===2?.5:1)}>{speed}×</button></div>
+            <div><span>{area(progress*result.source)} poured</span><button title="Playback speed" onClick={()=>setSpeed(speed===1?1.5:speed===1.5?2:speed===2 ? .5 : 1)}>{speed}×</button></div>
           </div>
           <div className="actions">
             <button className="primary" disabled={!atlas} onClick={playback}>{playing?<Pause/>:progress===1?<RotateCcw/>:<Play/>}{action}</button>

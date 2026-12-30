@@ -227,3 +227,29 @@ dialog canvas{display:block;width:100%;border-radius:13px}
 .score small{color:var(--gray);font-size:16px;letter-spacing:normal}
 .score input{margin-top:12px}
 @media(max-width:450px){dialog{padding:18px}.options button{gap:9px}.options small{font-size:11px}}
+.readout strong.long{font-size:23px;overflow-wrap:anywhere}
+.overflow-link{width:100%;color:var(--gray);justify-content:space-between;font-size:12px;margin:0 0 6px;white-space:normal;text-align:left}
+.overflow-link span{color:var(--blue)}
+@media(max-width:740px){
+  .readout strong.long{font-size:18px}
+  .overflow-link{margin:-2px 0 9px}
+}
+@media(max-width:740px) and (max-height:645px){
+  header{height:86px;grid-template-rows:48px 38px}
+  .panel{padding:10px 14px}
+  .panel-head{margin-bottom:3px}
+  .readout{margin-top:2px;padding:5px 0}
+  .actions button{height:33px}
+  .readout strong{font-size:20px}
+  .pour{height:calc(100% - 220px)}
+  figure>div{height:18dvh}
+  .pour p{font-size:12px}
+}
+@media(max-height:480px) and (orientation:landscape){
+  .panel:not(.mini){max-height:calc(100% - 20px);width:260px;top:10px;left:10px;bottom:auto}
+  .panel-head,.track{margin:0}
+  .pour{margin:0 0 0 270px;height:100%}
+  .choices{grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr)}
+  .picker .flag{display:none}
+  .actions button{font-size:12px;padding:0 6px}
+}
