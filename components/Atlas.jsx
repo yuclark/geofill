@@ -47,19 +47,30 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
     const world=makeWorld(atlas)
     const items=Object.fromEntries(world.map(item=>[item.id,item]))
     const relief=new Image()
-    let cam,move,w,h,dpr,frame=0,dirty=true,hover,gesture,disposed=false,last=0
+    let reliefSurface=null
+    let cam,move,w,h,dpr,frame=0,dirty=true,hover,gesture,disposed=false,last=0,lastTap=null
     const pointers=new Map()
     const names=[canvas.parentElement.querySelector('.origin-tag'),canvas.parentElement.querySelector('.target-tag')]
     const motion=()=>live.current.reduced
     const request=()=>{if(!frame&&!disposed)frame=requestAnimationFrame(draw)}
-    relief.onload=()=>{dirty=true;request()}
+    relief.onload=()=>{
+      if(Math.min(innerWidth,innerHeight)<=820){
+        const scaled=document.createElement('canvas')
+        scaled.width=1800; scaled.height=900
+        scaled.getContext('2d').drawImage(relief,0,0,1800,900)
+        reliefSurface=scaled
+      }else{
+        reliefSurface=relief
+      }
+      dirty=true;request()
+    }
     relief.src=reliefUrl
     const fit=all=>{
       const {ids,target}=live.current
       return cameraFor(world,all?[]:[...ids,target].filter(Boolean),w,h,...cameraBounds(w,h))
     }
     const resize=()=>{
-      w=canvas.clientWidth;h=canvas.clientHeight;dpr=Math.min(devicePixelRatio,2)
+      w=canvas.clientWidth;h=canvas.clientHeight;dpr=Math.min(devicePixelRatio||1,w<=740?1.5:2)
       if(!w||!h)return
       base.width=canvas.width=Math.round(w*dpr);base.height=canvas.height=Math.round(h*dpr)
       cam=fit(false);move=null;dirty=true;request()
@@ -106,7 +117,7 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
       if(dirty){
         const bg=base.getContext('2d')
         bg.setTransform(dpr,0,0,dpr,0,0)
-        drawAtlas(bg,world,cam,w,h,[...ids,target].filter(Boolean),relief.naturalWidth?relief:null)
+        drawAtlas(bg,world,cam,w,h,[...ids,target].filter(Boolean),reliefSurface)
         const first=ids[0]?items[ids[0]]:null, dest=target?items[target]:null
         const above=first&&dest?first.center[1]<dest.center[1]:true
         placeTag(names[0],first,above);placeTag(names[1],dest,!above)
@@ -120,7 +131,14 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
       last=now
       if(move)request()
     }
-    const ripple=setInterval(()=>{if(!motion()&&document.visibilityState==='visible'&&performance.now()-last>28)request()},50)
+    const ripple=setInterval(()=>{
+      if(motion()||document.visibilityState!=='visible'||gesture)return
+      const {ids,target}=live.current
+      const hasAnimated=ids.length>0||Boolean(target)||(cam&&cam.k>=4&&cam.k<=32)
+      if(!hasAnimated)return
+      const gap=w<=740?88:42
+      if(performance.now()-last>gap)request()
+    },50)
     function wheel(e){
       e.preventDefault()
       cam=zoom(Math.exp(-e.deltaY*.0018),e.offsetX,e.offsetY)
@@ -156,6 +174,15 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
         request()
       }
     }
+    function pickBox(sx,sy){
+      const [left,bottom]=cameraBounds(w,h)
+      const mobile=w<=740
+      const boxW=mobile?Math.min(272,w-20):258
+      const px=mobile?clamp(sx-boxW/2,10,w-boxW-10):clamp(sx,Math.min(w-boxW-9,left+12),w-boxW-9)
+      const minY=mobile?62:8
+      const maxY=Math.max(minY,h-bottom-134)
+      return {x:px,y:clamp(sy-60,minY,maxY)}
+    }
     function up(e){
       if(!pointers.has(e.pointerId))return
       pointers.delete(e.pointerId)
@@ -164,11 +191,19 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
         return
       }
       if(!gesture?.moved&&e.type==='pointerup'){
-        const x=e.offsetX,y=e.offsetY,id=find(x,y)
-        if(id){
-          const [left,bottom]=cameraBounds(w,h)
-          setPicked({id,x:clamp(x,Math.min(w-267,left+12),w-267),y:clamp(y-60,8,h-bottom-130)})
+        const x=e.offsetX,y=e.offsetY
+        if(e.pointerType==='touch'){
+          const now=performance.now()
+          if(lastTap&&now-lastTap.time<300&&Math.hypot(x-lastTap.x,y-lastTap.y)<28){
+            lastTap=null
+            fly(zoom(1.9,x,y))
+            gesture=null
+            return
+          }
+          lastTap={time:now,x,y}
         }
+        const id=find(x,y)
+        if(id)setPicked({id,...pickBox(x,y)})
       }
       gesture=null
     }
@@ -182,7 +217,7 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
       const next=cameraFor(world,[id],w,h,left,bottom)
       fly(next)
       const [sx,sy]=screen(next,w,h,[nearestX(item.center[0],next.x),item.center[1]])
-      setPicked({id,x:clamp(sx+18,Math.min(w-267,left+12),w-267),y:clamp(sy-60,64,h-bottom-130)})
+      setPicked({id,...pickBox(sx+18,sy)})
     },clamp:()=>{
       if(!cam||!h)return
       const [,bottom]=cameraBounds(w,h)
@@ -203,6 +238,7 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
   function jumpTo(id){
     setSearchOpen(false)
     setQuery('')
+    document.activeElement?.blur?.()
     controls.current?.findCountry(id)
   }
   function quickPick(type,id){
@@ -210,6 +246,7 @@ export default function Atlas({atlas,reliefUrl,ids,target,progress,result,metric
     setSearchOpen(false)
     setQuery('')
     setPicked(null)
+    document.activeElement?.blur?.()
   }
   return <section className="atlas" aria-label="Interactive map">
     <canvas ref={surface} aria-label="Drag to pan, scroll to zoom, or select countries from the panel."/>
