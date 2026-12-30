@@ -126,10 +126,28 @@ export default function Atlas({atlas,reliefUrl,satelliteUrl='/satellite.webp',id
         const pair=[items[target],{id:ids[0],focus:overlayBounds(overlay)}]
         const top=Math.min(80,Math.max(0,h-bottom-120))
         const next=cameraFor(pair,[ids[0],target],w,h-top,left,bottom)
+        next.k=Math.max(next.k,minScale(h,bottom))
         next.y=clampY(next.y-top/(2*next.k),next.k,h,bottom)
         return next
       }
-      return cameraFor(world,all?[]:[...ids,target].filter(Boolean),w,h,left,bottom)
+      // Keep both flag labels below the search tools in portrait mode.
+      const top=!all&&w<=740&&!left&&!live.current.cinematic?Math.min(92,Math.max(0,h-bottom-180)):0
+      function frameFor(selection){
+        const next=cameraFor(world,selection,w,h-top,left,bottom)
+        if(top){
+          next.k=Math.max(next.k,minScale(h,bottom))
+          next.y=clampY(next.y-top/(2*next.k),next.k,h,bottom)
+        }
+        return next
+      }
+      const next=frameFor(all?[]:[...ids,target].filter(Boolean))
+      // A distant third country can put both primary countries off-screen
+      // at the pole-to-pole zoom limit on portrait displays.
+      if(!all&&ids.length>1&&target){
+        const outside=id=>Math.abs(nearestX(items[id].center[0],next.x)-next.x)*next.k>w/2-20
+        if(outside(target)||outside(ids[0]))return frameFor([ids[0],target])
+      }
+      return next
     }
     const resize=()=>{
       w=canvas.clientWidth;h=canvas.clientHeight;dpr=Math.min(devicePixelRatio||1,w<=740?1.5:2)
@@ -159,10 +177,11 @@ export default function Atlas({atlas,reliefUrl,satelliteUrl='/satellite.webp',id
       const worldX=nearestX(item.center[0],cam.x+left/(2*cam.k))
       const [x,y]=screen(cam,w,h,[worldX,top?b.y:b.y+b.h])
       const topEdge=top?y-8-el.offsetHeight:y+8
-      const visible=x>left&&x<w&&topEdge>=0&&topEdge+el.offsetHeight<=h-bottom
+      const toolbar=w<=740&&!left?58:0
+      const visible=x>left&&x<w&&topEdge+el.offsetHeight>toolbar&&topEdge+el.offsetHeight<=h-bottom
       el.style.visibility=visible?'visible':'hidden'
       el.style.left=clamp(x,el.offsetWidth/2+6,w-el.offsetWidth/2-6)+'px'
-      el.style.top=(top?y-8:y+8)+'px'
+      el.style.top=(Math.max(toolbar,topEdge)+(top?el.offsetHeight:0))+'px'
       el.classList.toggle('above',top)
     }
     function draw(now){
@@ -194,7 +213,15 @@ export default function Atlas({atlas,reliefUrl,satelliteUrl='/satellite.webp',id
         drawOverlay(ctx,overlay,cam,w,h,items[target])
       }else{
         drawSelection(ctx,world,cam,w,h,{ids,target,result,progress,hover:hover||live.current.pickedId,time,style})
-        if(ids.length===1&&target&&items[ids[0]]&&items[target])route(ctx,cam,w,h,items[ids[0]],items[target],progress,time)
+        if(ids.length&&target&&items[target]){
+          let amount=result.source*progress
+          const active=result.parts?.find(part=>{
+            amount-=part.value
+            return amount<=0
+          })??result.parts?.at(-1)
+          const from=items[active?.id??ids[0]]
+          if(from&&(ids.length===1||progress<1))route(ctx,cam,w,h,from,items[target],progress,time,result.metric==='population',active?.color)
+        }
       }
       last=now
       if(move)request()
@@ -381,7 +408,7 @@ export default function Atlas({atlas,reliefUrl,satelliteUrl='/satellite.webp',id
     <div ref={searchRef} className={'map-search'+(searchOpen?' open':'')}>
       <label className="map-search-box paper">
         <Search size={16}/>
-        <input type="search" value={query} placeholder="Find any country on map…" aria-label="Find a country on the map"
+        <input type="search" value={query} placeholder="Find a country" aria-label="Find a country on the map"
           onFocus={()=>{setStylesOpen(false);setSearchOpen(true)}}
           onChange={e=>{setQuery(e.target.value);setSearchOpen(true)}}
           onKeyDown={e=>{

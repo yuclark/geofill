@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react'
-import {Bookmark,BookOpen,Check,CircleHelp,Clapperboard,History,Moon,Volume2,Download} from 'lucide-react'
+import {Bookmark,BookOpen,ArrowRightLeft,Check,CircleHelp,Clapperboard,History,Moon,Volume2,Download} from 'lucide-react'
 import {keyFor,remember,validPair} from '../lib/comparison'
 import {percent} from '../lib/engine'
 import {byId} from '../lib/areas'
@@ -81,6 +81,7 @@ export function Settings({prefs,change,cinema,hasPair,show,install,offline}){
     <button aria-label="Dark mode" aria-pressed={prefs.dark} onClick={()=>change('dark',!prefs.dark)}><Moon/>Dark mode {prefs.dark&&<Check/>}</button>
     <button aria-label="Pour sounds" aria-pressed={prefs.sound} onClick={()=>change('sound',!prefs.sound)}><Volume2/>Pour sounds {prefs.sound&&<Check/>}</button>
     <button disabled={!hasPair} onClick={cinema}><Clapperboard/>Cinematic replay</button>
+    {!offline&&<a href="/compare"><ArrowRightLeft/>Popular comparisons</a>}
     {!offline&&<a href="/learn"><BookOpen/>Explore geography</a>}
     <button onClick={()=>show('help')}><CircleHelp/>How GeoFill works</button>
     {install&&<button onClick={install}><Download/>Install GeoFill</button>}

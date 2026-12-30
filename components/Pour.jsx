@@ -189,7 +189,7 @@ export default function Pour({ids,target,progress,result,reduced}){
     return <section className="pour pour-empty">
       <div className="paper">
         <h2>No countries selected</h2>
-        <p>Pick a source and destination country in the panel, or click <b>Random</b> to compare silhouettes side by side.</p>
+        <p>Pick a source and destination country in the panel, or click <b>Surprise me</b> to compare silhouettes side by side.</p>
       </div>
     </section>
   }

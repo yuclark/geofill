@@ -3,7 +3,7 @@ import {Check,Plus,X,Search,Waves,Target,ArrowRight,ArrowLeft,Sparkles} from 'lu
 import {Library,Settings} from './Explorer'
 import {dailyPair} from '../lib/comparison'
 import {byId,countries} from '../lib/areas'
-import {area,compare,number,percent} from '../lib/engine'
+import {compare,number,percent} from '../lib/engine'
 import {pick,sample,search} from '../lib/selection'
 import {Flag} from './Pour'
 import Share from './Share'
@@ -121,6 +121,8 @@ function Guide({startTour}){
     <p>Click any country on the map, or search by selecting a country name in the panel. Drag to move, pinch or scroll to zoom. Use <b>Combine</b> to mix countries.</p>
     <p>On the map, the target stays full when it overflows. Open <b>Compare</b> to see every exact copy—up to over a thousand at a glance, or smoothly scrollable for massive ratios like Russia into Vatican City. Close-ups are sized individually, with distant small islands sometimes omitted.</p>
     <p>Country boundaries and relief by <a href="https://naturalearthdata.com" rel="noreferrer" target="_blank">Natural Earth</a>. Areas adapted from <a href="https://en.wikipedia.org/wiki/List_of_countries_and_dependencies_by_area" rel="noreferrer" target="_blank">Wikipedia contributors</a> (CC BY-SA 4.0), the World Bank and the World Factbook. Flags by Flagpedia. Boundaries and area estimates vary by source.</p>
+    <p>Choose True size beside search to move and rotate the first outline over the destination. Map styles includes terrain, minimal, and <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-map/" target="_blank" rel="noreferrer">NASA Blue Marble imagery</a> from July 2004.</p>
+    <p>Population uses midyear 2023 estimates from UN World Population Prospects, Statistics Åland and the Australian Bureau of Statistics. Some territories overlap national totals. Six places lack comparable estimates.</p>
     <p>Swipe across a result to revisit comparisons. Drag the handle up to see suggestions or down to collapse the panel. Combine countries within one percentage point of a perfect fill for a celebration.</p>
     {startTour&&<button className="secondary wide" onClick={startTour}><Sparkles size={16}/>Replay quick tour</button>}
   </>
