@@ -1,25 +1,29 @@
 # GeoFill
 
-Compare country areas by pouring water from one silhouette into another. Start with the Philippines and Mongolia, swap them to see the overflow, or use the plus button to combine sources. When multiple sources are selected, swap exchanges the first source with the destination.
+A Next.js 16 and React 19 atlas for comparing country areas by pouring one into another. The map opens on the Philippines and Mongolia. Pick countries on the map, search by name or country code, or use Combine to add sources.
+
+![Map layer showing the Philippines filling southern Mongolia](docs/atlas.png)
 
 ## Run locally
 
-Use Node.js 22.12 or later. No dependency installation, database or access token is needed.
+Use Node.js 22.12 or newer. Install locked packages with `npm ci` on a new checkout. This workspace already has the dependencies installed.
 
-- `npm start` serves only the public directory at http://127.0.0.1:5173.
-- `npm run build` creates the self-contained dist/GeoFill.html. Open that file directly to use the app offline.
-- `npm test` checks all geometries, area math, and the bundled UI with browser test doubles.
+- `npm run dev` starts Next.js on [localhost:3000](http://localhost:3000).
+- `npm test` checks geometry, search, map fitting, hit detection, selection rules and changes in rendered liquid area.
+- `npm run build` compiles the production app. Run `npm start` to serve that build locally.
+- `node scripts/preview.mjs` regenerates the map illustration above with the same projection and drawing functions as the app. It excludes the React interface.
 
-Use Map to pan, zoom, inspect areas, and select countries. The pick mode button switches between selecting a source and a destination. Search using the country selectors in either view. Challenges offers a percentage guess and a multi-country fill target. Share exports a PNG or copies the result. HTTP comparison URLs require the recipient to have access to the same server.
+No tokens or external map server are needed. All terrain, flags and boundary data are local.
 
-## Interpreting the water
+## Interaction
 
-The numerical comparison uses the area table. Close-ups use a Lambert azimuthal equal-area projection, fit independently so small countries remain visible. The map uses a cylindrical equal-area projection. A vertical scan across each projected outline estimates the area beneath a moving wave, then a binary search sets the level. Very small differences can be smaller than a screen pixel. Refer to the counter for those.
+- Pan by dragging and zoom by scrolling or pinching. Fit restores the selected pair. The globe button fits the world.
+- Click a country to use it as a source or destination or add it to a mixture. Swap exchanges the first source with the destination. Choose total or land area and use the playback controls to replay, pause or scrub.
+- Compare shows separate silhouettes sized for readability. The map stays full when a destination overflows. Compare draws up to ten copies individually and groups larger numbers with a multiplier.
+- Challenges includes percentage guessing and a multiple-country fill target. Share generates a PNG, text, or a URL for the current host. Localhost links require a local copy of the running app.
 
-Up to ten destinations appear individually. Larger pours use a counted stack plus the partial destination. In map mode the destination saturates at 100% and the counter records the overflow.
+## Geography
 
-See [SOURCES.md](SOURCES.md) for data attribution and limitations. The offline builder combines the modules in dependency order. Update its module list when adding a new module.
+The map uses a cylindrical equal-area projection. The separate silhouettes use Lambert azimuthal equal-area projections. A scan of vertical columns measures the area beneath each wave, then a binary search sets the waterline. Small differences may be below pixel resolution. The numeric area table drives the comparison.
 
-## Browser checks
-
-Check narrow phones and wide screens, touch drag and zoom buttons, reduced motion, keyboard search, playback scrubbing, and PNG downloads. Verify that the first pour reaches 19.18%, the reverse has five complete silhouettes and a sixth at 21.37%, and Russia into Vatican City uses a multiplier.
+See [SOURCES.md](SOURCES.md) for attribution, approximations, and terrain rebuilding instructions.
