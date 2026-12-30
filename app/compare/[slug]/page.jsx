@@ -4,6 +4,7 @@ import {ArrowRight,ArrowLeftRight,Map as MapIcon} from 'lucide-react'
 import GeoFill from '../../../components/GeoFill'
 import {POPULAR_PAIRS,SITE_URL,describePair,pairJsonLd,pairSlug,parsePairSlug,relatedPairs} from '../../../lib/seo'
 import {area,number,percent,ratioText} from '../../../lib/engine'
+import {pairPath} from '../../../lib/share'
 import flags from '../../../lib/flags'
 
 export function generateStaticParams(){
@@ -16,6 +17,7 @@ export async function generateMetadata({params}){
   if(!parsed)return {title:'Comparison Not Found'}
   const {from,to,headline,summary}=describePair(parsed.from,parsed.to)
   const canonical=`/compare/${pairSlug(parsed.from,parsed.to)}`
+  const image=pairPath({ids:[parsed.from],target:parsed.to,metric:'total'},'/share/image')
   return {
     title:`${from.name} vs ${to.name} Size Comparison — ${headline}`,
     description:`${summary} Explore the true size of ${from.name} and ${to.name} on an equal-area map without Mercator distortion.`,
@@ -25,13 +27,13 @@ export async function generateMetadata({params}){
       url:`${SITE_URL}${canonical}`,
       title:`${from.name} vs ${to.name}: ${headline}`,
       description:summary,
-      images:[{url:'/og-image.png',width:1200,height:630,alt:`${from.name} vs ${to.name} true size map comparison`}]
+      images:[{url:image,width:1200,height:630,alt:`${from.name} vs ${to.name} true size map comparison`}]
     },
     twitter:{
       card:'summary_large_image',
       title:`${from.name} vs ${to.name}: ${headline}`,
       description:summary,
-      images:['/og-image.png']
+      images:[image]
     }
   }
 }
