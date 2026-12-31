@@ -422,17 +422,15 @@
   gap: 6px;
 }
 
-.cascade-role-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: #e7efff;
-  color: var(--blue, #204fe6);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .01em;
+.cascade-source-label {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.cascade-source-card .cascade-card-head {
+  flex-wrap: wrap;
 }
 
 .cascade-cap-tag {
@@ -936,11 +934,6 @@
 .night .cascade-speed-btn:hover {
   background: #244a6b;
   color: #ffffff;
-}
-
-.night .cascade-role-badge {
-  background: #1a3f6b;
-  color: var(--blue, #89bcff);
 }
 
 .night .cascade-vessel-card {
