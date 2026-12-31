@@ -5,7 +5,9 @@ import {drawAtlas,makeWorld,drawSelection,cameraFor} from '../lib/cartography.js
 import data from '../public/atlas.json' with {type:'json'}
 import {route} from '../lib/route.js'
 import {compare} from '../lib/engine.js'
-import {initial} from '../lib/selection.js'
+import {decodePair} from '../lib/selection.js'
+
+const initial=decodePair('?from=PH&to=MN')
 
 globalThis.Path2D=Path2D
 const world=makeWorld(data)
