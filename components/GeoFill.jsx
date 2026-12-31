@@ -116,7 +116,8 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
     const queryParams=new URLSearchParams(window.location.search)
     const daily=queryParams.get('daily')==='1'&&!embedded
     if(daily)show('daily')
-    if(queryParams.has('from')&&queryParams.has('to'))setPair(decodePair(window.location.search))
+    const openingPair=queryParams.has('from')&&queryParams.has('to')?decodePair(window.location.search):fallback
+    setPair(openingPair)
     try{
       const p=JSON.parse(localStorage.getItem('geofill:prefs'))
       if(p&&!embedded)setPrefs({dark:!!p.dark,unit:['mi','pitch'].includes(p.unit)?p.unit:'km',sound:false})
@@ -124,7 +125,7 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
     loadAtlas(bundledAtlas).then(data=>{
       if(!active)return
       setAtlas(data)
-      if(!query.matches){scrub(0);setPlaying(true)}
+      if(openingPair.ids.length&&openingPair.target&&!query.matches){scrub(0);setPlaying(true)}
       try{if(!embedded&&!daily&&!initialPair&&!queryParams.has('from')&&!localStorage.getItem(TOUR_KEY))setTour(true)}catch{}
     }).catch(()=>setFailed(true))
     return ()=>{active=false;query.removeEventListener('change',motion)}
@@ -215,7 +216,7 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
   const isEmpty=!hasSource&&!hasTarget
   const sourceName=hasSource?(ids.length===1?byId[ids[0]].name:ids.length+' countries'):'Select country'
   const destName=hasTarget?byId[target].name:'Select country'
-  const reset=()=>{setMode('map');setPanelOpen(true);setMini(false);refresh(initial)}
+  const openMap=()=>{setMode('map');setPanelOpen(true);setMini(false)}
   const clearSelection=()=>choose('clear')
   const playback=()=>{
     if(!hasPair)return
@@ -250,7 +251,7 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
   const formatted=multiple?ratioText(amount)+'×':percent(amount)
   return <main className={mode+(prefs.dark?' night':'')+(fullScreen?' cinema':'')+(embedded?' embedded':'')}>
     {!fullScreen&&<header>
-      <button className="logo" onClick={reset} aria-label="GeoFill home"><img src={logo} alt=""/>Geo<span>Fill</span></button>
+      <button className="logo" onClick={openMap} aria-label="GeoFill home"><img src={logo} alt=""/>Geo<span>Fill</span></button>
       <nav ref={navRef} aria-label="Explore">
         <button ref={el=>{tabRefs.current.map=el}} aria-pressed={activeTab==='map'} onClick={()=>{show(null);setMode('map')}}><MapIcon/>Map</button>
         <button ref={el=>{tabRefs.current.compare=el}} aria-pressed={activeTab==='compare'} onClick={()=>{show(null);setMode('compare');setMini(false)}}><Shapes/>Compare</button>
@@ -322,8 +323,8 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
               <div><span>{result.format(progress*result.source)} {people?'transferred':'poured'}</span><button title="Playback speed" onClick={()=>setSpeed(speed===1?1.5:speed===1.5?2:speed===2 ? .5 : 1)}>{speed}×</button></div>
             </div>
           </>:<div className="readout-empty">
-            <b>{!ready?'Population data needed':isEmpty?'Selection cleared':'Choose another country'}</b>
-            <p>Pick a country above, click anywhere on the map, or try Surprise me.</p>
+            <b>{!ready?'Population data needed':isEmpty?'Compare two countries':hasSource?'Choose a destination':'Choose a source'}</b>
+            <p>Choose countries above or on the map. Try Surprise me for a random pair.</p>
           </div>}
           <div className="actions">
             <button className="primary" disabled={!atlas||!hasPair} onClick={playback}>{playing?<Pause/>:progress===1?<RotateCcw/>:<Play/>}{action}</button>
