@@ -132,18 +132,6 @@
   font-size: 13.5px;
 }
 
-.pack-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: #fff1ea;
-  color: var(--orange);
-  font-size: 11.5px;
-  font-weight: 650;
-}
-
 .pack-controls {
   display: flex;
   flex-wrap: wrap;
@@ -417,11 +405,6 @@
 .night .pack-stage {
   background: radial-gradient(#a2c6e11f 1px, transparent 1px) center / 18px 18px, #0c2238;
   border-color: #96cdf72b;
-}
-
-.night .pack-badge {
-  background: #4d2c1f;
-  color: #ffab80;
 }
 
 .night .pack-rotations {

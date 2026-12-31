@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Play, Pause, RotateCcw, Droplets, Compass, RotateCw, Lock, Map as MapIcon, ArrowLeftRight, ChevronDown } from 'lucide-react'
+import { Play, Pause, RotateCcw, Droplets, Compass, RotateCw, Lock, Map as MapIcon, ChevronDown } from 'lucide-react'
 import { byId } from '../lib/areas'
 import { bounds, clamp, measure, number, percent, ratioText } from '../lib/engine'
 import { fit } from '../lib/liquid'
@@ -506,12 +506,6 @@ export default function PackView({ atlas, ids = [], target, metric = 'total', re
               <Flag id={packed.outerId} />
               <b>{outerCountry.name}</b>
             </span>
-            {packed.swapped && (
-              <span className="pack-badge" title="Automatically packed the smaller country inside the larger one">
-                <ArrowLeftRight size={13} />
-                Auto-swapped
-              </span>
-            )}
             {guideToggle}
           </div>
           {guide}
