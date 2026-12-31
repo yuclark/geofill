@@ -1,50 +1,52 @@
 # GeoFill
 
-**Live app:** [https://geofill-two.vercel.app](https://geofill-two.vercel.app) · [Popular Country Size Comparisons](https://geofill-two.vercel.app/compare)
+[Open the atlas](https://geofill-two.vercel.app) ? [Browse comparisons](https://geofill-two.vercel.app/compare) ? [Explore lessons](https://geofill-two.vercel.app/learn)
 
-A Next.js 16 and React 19 equal-area world atlas for comparing the true size of countries by pouring one into another without Mercator distortion. The map opens on the Philippines and Mongolia. Pick countries on the endless globe, search tiny nations directly from the map search bar, or use Combine to pour multiple countries together.
+How much of Spain would Belgium fill? GeoFill lets you pour one country's area into another, then try fitting the same country inside with its borders intact.
 
-![Map layer showing the Philippines filling southern Mongolia](docs/atlas.png)
+## Make your first comparison
 
-## Try popular comparisons
+1. Open the atlas. The two selectors start empty. Choose **Belgium** under **Pour from** and **Spain** under **Fill into**, or [open this example](https://geofill-two.vercel.app/?from=BE&to=ES).
+2. Leave **Total area** selected and watch the fill. Belgium covers about **6%** of Spain's area. Drag the playback slider to inspect the pour.
+3. Select **Swap countries**. Spain fills Belgium more than 16 times. Open **Compare** to see the full copies and the fraction left over.
 
-- [Philippines vs Mongolia](https://geofill-two.vercel.app/compare/philippines-vs-mongolia)
-- [United States vs China](https://geofill-two.vercel.app/compare/united-states-vs-china)
-- [Greenland vs India](https://geofill-two.vercel.app/compare/greenland-vs-india)
-- [Japan vs Brazil](https://geofill-two.vercel.app/compare/japan-vs-brazil)
-- [Canada vs Cyprus (1,080 exact copies)](https://geofill-two.vercel.app/compare/canada-vs-cyprus)
-- [Russia vs Vatican City (38.8M exact copies)](https://geofill-two.vercel.app/compare/russia-vs-vatican-city)
-- [Browse all 60+ popular comparisons →](https://geofill-two.vercel.app/compare)
+The GeoFill logo takes you back to the map and keeps your comparison. **Clear** empties both selectors. To revisit the tour, open **Explorer settings** ? **How GeoFill works** ? **Replay quick tour**.
+
+[![Example showing the Philippines filling 19.18% of Mongolia on the equal-area map](docs/atlas.png)](https://geofill-two.vercel.app/?from=PH&to=MN)
+
+## Try Pack
+
+Open **Pack** with Belgium and Spain still selected. **How to pack** opens a guide inside the view, even before you choose countries.
+
+- Start with **Fixed (0?)**. Each copy stays upright and must fit inside the larger outline without overlapping another copy.
+- Try **Right angles (90?)** and **Free spin (30?)**. Changing the allowed angles can help a copy fit along a coastline.
+- Compare **Rigid puzzle fit** with **Liquid area**. The first counts the copies the search placed. The second divides the larger area by the smaller one. **Liquid overlay** shows the share covered by the placed copies.
+
+The search can leave usable gaps. Treat the count as a fit GeoFill found, without assuming it is the best possible arrangement.
+
+## More ways to explore
+
+| Question | What to try |
+| --- | --- |
+| How big is Greenland next to India? | [Open the pair](https://geofill-two.vercel.app/?from=GL&to=IN) and use **True size** to drag and rotate the outline. |
+| Which countries together would fill a destination? | Choose a destination, then use **Combine** to pick sources yourself or **Auto-fill** to search for a match. |
+| Where does the overflow go? | Open **Cascade** and arrange destinations in the order you want them filled. |
+| How large was the Mongol Empire? | Open **Empires**, choose an empire and compare its estimated peak area with a modern country. |
+| How do populations change over time? | Select **Population** and move the year slider from 1950 to 2100. Future values are projections. Dots represent counts, not locations. |
+| Can you estimate the result? | Open **Challenges** for Daily fill, Higher or lower and other games. |
+
+**History and bookmarks** stay on your device. **Share** offers a link, image, embed code and a six-second video on browsers that support canvas recording. [Map controls and imagery credits](docs/map-styles.md) cover navigation, layers and data sources.
 
 ## Run locally
 
-Use Node.js 22.12 or newer. Install locked packages with `npm ci` on a new checkout. This workspace already has the dependencies installed.
+Use Node.js 22.12 or newer. The atlas, terrain and flags ship with the repository. No map API key is required.
 
-- `npm run dev` starts Next.js on [localhost:3000](http://localhost:3000).
-- `npm test` checks geometry, search, map fitting, hit detection, selection rules, exact-copy layout, SEO slugs, and rendered liquid area.
-- `npm run build` compiles the production app and prerenders the static comparison routes, `sitemap.xml`, and `robots.txt`. Run `npm start` to serve that build locally.
-- `node scripts/preview.mjs` regenerates the map illustration above with the same projection and drawing functions as the app. It excludes the React interface.
+```sh
+npm ci
+npm run dev
+```
 
-No tokens or external map server are needed. All terrain, flags and boundary data are local.
-
-## Interaction
-
-- Pan endlessly east or west across the wrapping globe and zoom by scrolling or pinching. Use the top-right map search bar to jump straight to tiny countries like Vatican City, Monaco, or Singapore.
-- Click a country to use it as a source or destination or add it to a mixture. Hide or minimize the floating panel anytime for a full-screen map. Swap exchanges the first source with the destination. Choose total or land area and use the playback controls to replay, pause or scrub.
-- Compare renders exact individual silhouettes—over a thousand at a glance with Retina sprite caching, and smoothly scrollable virtualized grids for massive multi-million ratios.
-- **Pack** tiles rigid copies of the smaller country inside the larger country without overlapping (with fixed `0°`, right-angle `90°`, and `30°` spin modes), comparing rigid puzzle fit against liquid area and packing efficiency.
-- **Cascade** pours across an ordered spillover queue of destination countries (including presets like Western Europe, Nordics, ASEAN, G7, and South America), streaming excess from one country into the next until the source runs dry.
-- **Empires** compares 14 historical empires (British, Mongol, Russian, USSR, Qing, Spanish, French, Umayyad, Achaemenid, Ottoman, Roman, Maurya, Byzantine, Inca) against any modern country.
-- **Auto-fill** (`Fill it for me`) solves combinations of countries to match any destination under constraints: fewest countries, closest match, islands only, landlocked, by continent, or starting letter.
-- **True size** places the first source outline over the destination at the same projected scale. Drag or tap to move it, use the rotation slider, or focus the map and press the arrow keys. [Map controls and imagery credits](docs/map-styles.md) explain the layers, flags and projection.
-
-Choose **Population** in the measurement picker to compare midyear 2023 estimates with animated dots, and scrub the **1950–2100 time slider** (UN WPP 2024 historical + medium-variant projections) to watch countries overtake each other over time. Dots show proportions, not residential locations. [Sources and coverage](SOURCES.md) list the six places without estimates. Use **Explorer settings** to switch area units, enable sound, choose dark mode or start a cinematic replay. One football pitch represents 105 × 68 metres.
-
-When combining countries, colors identify each contribution. After the pour, try a suggested addition or another target. On phones, swipe up on the handle for suggestions, swipe down to collapse the sheet, and swipe across the result to move through history. History and bookmarks stay on the device.
-
-**Challenges** includes a daily percentage guess that changes at midnight UTC, **Higher or lower** ("Bigger Pour") rapid-fire silhouette streaks with instant pour reveals, Guess the fill, Fill to 100%, and **Fill it for me**. Sharing the daily score leaves out the countries and answer. [Learn](https://geofill-two.vercel.app/learn) includes profiles, size rankings, population density, projections, regional comparisons, quizzes and classroom activities.
-
-**Share** generates a PNG, a personalized comparison link, embed code and a six-second portrait video on browsers with canvas recording support. The video format depends on the browser. Phone sharing uses the system share sheet where available. Localhost links require a local copy of the running app.
+Open [localhost:3000](http://localhost:3000). Run `npm test` for the test suite and `npm run build` followed by `npm start` for a production preview. To regenerate the map above without the controls, run `node scripts/preview.mjs`.
 
 ## Install and use offline
 
