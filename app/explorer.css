@@ -156,3 +156,25 @@ main header nav button{padding:0 10px;gap:7px}
   main header nav::-webkit-scrollbar{display:none}
   main header nav button{flex:0 0 auto;padding:0 10px;font-size:13px;gap:5px}
 }
+
+/* Keep the real map controls visible behind the modal walkthrough. */
+dialog.tour[open],.night dialog.tour[open]{
+  width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;
+  border:0;border-radius:0;background:transparent;box-shadow:none;animation:none;overflow:hidden
+}
+dialog.tour::backdrop{background:transparent;backdrop-filter:none;animation:none}
+.tour .tour-spotlight{border-radius:12px;transition:none}
+.tour .tour-card{
+  width:min(362px,100vw - 24px);max-height:calc(100dvh - 24px);padding:12px 20px 18px;
+  border-radius:14px;transition:none;animation:none;overscroll-behavior:contain
+}
+.tour .tour-top{margin-bottom:8px;color:var(--gray);font-size:13px;font-weight:600}
+.tour .tour-close{width:44px;height:44px;margin-right:-10px;color:var(--ink);background:transparent;border-radius:8px}
+.tour .tour-close:hover{background:var(--foam)}
+.tour .tour-body h2{font-size:21px;outline:none;text-wrap:balance}
+.tour .tour-body p{margin:0;font-size:15px;line-height:1.5}
+.tour .tour-body strong{color:var(--ink);font-weight:650}
+.tour .tour-foot{margin-top:18px;padding-top:14px;border-top:1px solid var(--hair);flex-wrap:wrap}
+.tour .tour-foot button{height:44px;font-size:14px}
+.tour .tour-skip{color:var(--ink)}
+.tour .tour-skip:hover{text-decoration:underline}

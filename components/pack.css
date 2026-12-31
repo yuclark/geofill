@@ -15,10 +15,12 @@
 
 .pack-empty {
   align-items: center;
-  justify-content: center;
 }
 
 .pack-empty-card {
+  margin-block: auto;
+  flex: none;
+  width: 100%;
   max-width: 400px;
   padding: 24px 26px;
   border-radius: 20px;
@@ -37,6 +39,46 @@
   font-size: 14px;
   line-height: 1.5;
   color: var(--gray);
+}
+
+.pack-guide-toggle {
+  min-height: 40px;
+  color: var(--blue);
+  font-size: 13px;
+  gap: 4px;
+}
+
+.pack-guide-toggle svg {
+  width: 15px;
+}
+
+.pack-guide-toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.pack-guide:not([hidden]) {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 14px 26px;
+  margin: 0;
+  padding: 14px 0 4px 20px;
+  border-top: 1px solid var(--hair);
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--gray);
+}
+
+.pack-guide li::marker {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.pack-guide strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ink);
 }
 
 .pack-shell {
