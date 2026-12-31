@@ -242,7 +242,7 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
 
     </div>
   }
-  const action=playing?'Pause':progress>=1?'Replay fill':'Play fill'
+  const action=!hasPair?'Play fill':playing?'Pause':progress>=1?'Replay fill':'Play fill'
   const amount=progress*result.ratio
   const multiple=result.ratio>1
   // The compact panel only has room for the currently filling vessel.
@@ -327,7 +327,7 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
             <p>Choose countries above or on the map. Try Surprise me for a random pair.</p>
           </div>}
           <div className="actions">
-            <button className="primary" disabled={!atlas||!hasPair} onClick={playback}>{playing?<Pause/>:progress===1?<RotateCcw/>:<Play/>}{action}</button>
+            <button className="primary" disabled={!atlas||!hasPair} onClick={playback}>{!hasPair?<Play/>:playing?<Pause/>:progress===1?<RotateCcw/>:<Play/>}{action}</button>
             <button title="Surprise me" onClick={()=>refresh(surprise(pair,activePopulation))}><Shuffle/>Surprise me</button>
           </div>
           {people&&popHistory&&<div className="panel-timebar">
