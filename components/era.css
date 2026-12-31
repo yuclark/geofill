@@ -882,6 +882,18 @@ main.night .era-tick.is-current {
     justify-self: start;
   }
 
+  .era-stage,
+  .era-vessels,
+  .era-vessel {
+    flex: none;
+    height: auto;
+  }
+
+  .era-vessel .era-vessel-box {
+    flex: none;
+    height: clamp(150px, 24dvh, 240px);
+  }
+
   .era-vessels {
     grid-template-columns: 1fr;
   }
