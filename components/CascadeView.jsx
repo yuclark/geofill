@@ -712,13 +712,12 @@ export default function CascadeView({
           <div className="cascade-flow">
             {/* Source Tank Card */}
             <article className="cascade-card cascade-source-card paper" aria-label={`Source tank: ${sourceTitle}`}>
-              <header className="cascade-card-head">
-                <span className="cascade-role-badge">
-                  <Droplets size={12} />
-                  {cascade.ids.length > 1 ? `Source · ${cascade.ids.length}` : 'Source tank'}
+              <div className="cascade-card-head">
+                <span className="cascade-source-label">
+                  {cascade.ids.length > 1 ? `Source · ${cascade.ids.length}` : 'Source'}
                 </span>
                 <span className="cascade-cap-tag">{cascade.format(cascade.sourceTotal)}</span>
-              </header>
+              </div>
 
               <div className="cascade-card-title">
                 <Flag id={cascade.ids[0]} />
@@ -808,7 +807,7 @@ export default function CascadeView({
                       }
                       aria-label={`Destination #${i + 1}: ${step.name}, ${statusLabel}`}
                     >
-                      <header className="cascade-card-head">
+                      <div className="cascade-card-head">
                         <span className="cascade-order-badge">#{i + 1}</span>
                         <div className="cascade-card-actions">
                           <button
@@ -839,7 +838,7 @@ export default function CascadeView({
                             <X size={14} />
                           </button>
                         </div>
-                      </header>
+                      </div>
 
                       <div className="cascade-card-title">
                         <Flag id={step.id} />

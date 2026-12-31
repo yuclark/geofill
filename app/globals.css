@@ -116,9 +116,7 @@ nav button:hover svg,nav button[aria-pressed=true] svg{transform:translateY(-1px
 .panel-chips button{background:#edf2ff;border-radius:7px;color:#1b45cd;font-size:12px;padding:4px 8px;gap:4px}
 .panel-chips button:hover{background:#dfe8ff;color:#1436a8}
 .slot-head{min-height:21px;margin-bottom:6px}
-.slot-head span{display:flex;align-items:center;gap:7px;color:var(--gray);font-size:13px;font-weight:580}
-.slot-head span:before{content:"";width:9px;height:9px;border-radius:50%;background:#3562ef}
-.dest .slot-head span:before{background:#ff8448}
+.slot-head span{color:var(--gray);font-size:13px;font-weight:580}
 .add{color:var(--blue);font-size:13px;gap:3px}
 .add svg{width:15px;height:15px;stroke-width:2.3}
 .add:hover{text-decoration:underline}
@@ -132,7 +130,7 @@ nav button:hover svg,nav button[aria-pressed=true] svg{transform:translateY(-1px
 .pour-empty .paper{max-width:380px;padding:24px 26px;border-radius:20px}
 .pour-empty h2{font-size:20px;letter-spacing:-.03em;margin-bottom:8px}
 .pour-empty p{font-size:14px;line-height:1.5;margin:0}
-.picker>span{min-width:0;flex:1}
+.picker>span:not(.flag){min-width:0;flex:1}
 .picker b,.picker small{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .picker b{font-size:21px;line-height:1.22;font-weight:710;letter-spacing:-.035em}
 .picker small{font-size:13px;color:var(--gray);font-weight:450;margin-top:4px;letter-spacing:0}
@@ -232,11 +230,11 @@ figure strong{font-weight:600}
   .add,.slot-head span{font-size:12px}
   .choices{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);align-items:center}
   .slot-head{margin-bottom:2px}
-  .slot-head span{gap:5px}
-  .slot-head span:before{width:7px;height:7px}
-  .add{min-width:34px;height:28px;padding:0 8px;font-size:0;gap:0;background:#edf3ff;border-radius:8px}
+  .add{min-width:34px;height:28px;padding:0 4px;font-size:12px}
   .picker{gap:7px;padding:5px 0}
   .picker .flag{width:24px;height:18px}
+  .picker.empty{min-height:44px}
+  .picker.empty .flag,.picker.empty small{display:none}
   .picker b{font-size:clamp(13.5px,3.7vw,17px)}
   .picker small{font-size:11.5px;margin-top:2px}
   .picker svg{width:14px}

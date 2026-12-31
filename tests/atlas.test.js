@@ -38,7 +38,7 @@ test('rendering fills more of the destination over time',()=>{
   const [x,y]=screen(cam,w,h,[box.x,box.y])
   function count(progress){
     drawAtlas(ctx,world,cam,w,h,['PH','MN'],relief)
-    drawSelection(ctx,world,cam,w,h,{...initial,progress,result:compare(['PH'],'MN'),time:1})
+    drawSelection(ctx,world,cam,w,h,{...decodePair('?from=PH&to=MN'),progress,result:compare(['PH'],'MN'),time:1})
     route(ctx,cam,w,h,items.PH,items.MN,progress,1)
     const pixels=ctx.getImageData(x,y,box.w*cam.k,box.h*cam.k).data
     let filled=0
@@ -50,11 +50,12 @@ test('rendering fills more of the destination over time',()=>{
 })
 
 test('map picks and swaps never duplicate a country',()=>{
-  const pair=pick(initial,'add','JP')
+  const example=decodePair('?from=PH&to=MN')
+  const pair=pick(example,'add','JP')
   assert.deepEqual(pick(pair,'to','JP'),{ids:['PH','MN'],target:'JP',metric:'total'})
   assert.deepEqual(pick(pair,'swap'),{ids:['MN','JP'],target:'PH',metric:'total'})
   assert.deepEqual(pick(pair,'add','MN'),pair)
-  assert.deepEqual(pick(initial,'remove','PH'),initial)
+  assert.deepEqual(pick(example,'remove','PH'),example)
   const cleared=pick(pair,'clear')
   assert.deepEqual(cleared,{ids:[],target:null,metric:'total'})
   assert.equal(compare(cleared.ids,cleared.target).ratio,0)
@@ -65,6 +66,8 @@ test('map picks and swaps never duplicate a country',()=>{
 })
 
 test('country queries and share URL validation',()=>{
+  assert.deepEqual(initial,{ids:[],target:null,metric:'total'})
+  assert.deepEqual(decodePair(''),initial)
   assert.equal(search('PH')[0].id,'PH')
   assert.equal(search('USA')[0].id,'US')
   assert.deepEqual(decodePair('?from=JP,KR,JP&to=CN&area=land'),{ids:['JP','KR'],target:'CN',metric:'land'})

@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
-import {Check,Plus,X,Search,Waves,Target,ArrowRight,ArrowLeft,CalendarDays,Compass,Scale,Wand2} from 'lucide-react'
+import {Check,Plus,X,Search,Waves,Target,ArrowRight,ArrowLeft,CalendarDays,Compass,Scale,Blocks} from 'lucide-react'
 import {Library,Settings} from './Explorer'
 import {dailyPair} from '../lib/comparison'
 import {byId,countries} from '../lib/areas'
@@ -47,7 +47,7 @@ function Countries({dialog,pair,show,close,refresh,result}){
   }
   return <>
     {adding&&pair.target&&byId[pair.target]&&<button type="button" className="solver-shortcut" onClick={()=>show('solver')}>
-      <Wand2 size={15}/><span>Fill {byId[pair.target].name} automatically</span><ArrowRight size={15}/>
+      <Blocks size={15}/><span>Fill {byId[pair.target].name} automatically</span><ArrowRight size={15}/>
     </button>}
     {adding&&<Chips ids={ids} remove={toggle}/>}
     <Lookup pool={countries.filter(c=>result.valueFor(c.id)>0&&(dialog==='to'?!pair.ids.includes(c.id):c.id!==pair.target))}
@@ -166,7 +166,7 @@ export default function Dialogs(props){
       <button className="game" onClick={()=>show('higher-lower')}><Scale/><span>Higher or lower<small>Pick which country holds more and watch it pour. Chase a streak.</small></span><ArrowRight/></button>
       <button className="game" onClick={()=>show('guess')}><Waves/><span>Guess the fill<small>Predict the percentage before the pour.</small></span><ArrowRight/></button>
       <button className="game" onClick={()=>show('match')}><Target/><span>Fill to 100%<small>Mix countries to match a target area.</small></span><ArrowRight/></button>
-      <button className="game" onClick={()=>show('solver')}><Wand2/><span>Fill it for me<small>Auto-solve a mix of countries to match any target.</small></span><ArrowRight/></button>
+      <button className="game" onClick={()=>show('solver')}><Blocks/><span>Fill it for me<small>Find countries whose combined area or population matches your target.</small></span><ArrowRight/></button>
     </>}
     {challenge&&<Challenge {...props}/>}
     {dialog==='higher-lower'&&<HigherLower

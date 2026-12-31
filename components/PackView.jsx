@@ -437,8 +437,8 @@ export default function PackView({ atlas, ids = [], target, metric = 'total', re
       </li>
       <li>
         <strong>Try a rotation</strong>
-        Start at <b>0°</b> to keep north up. Try <b>90°</b> for quarter turns,
-        then <b>30°</b> for finer turns. Compare the counts after each change.
+        The default <b>90°</b> allows quarter turns. Try <b>0°</b> to keep north up
+        or <b>30°</b> for finer turns. Compare the counts after each change.
       </li>
       <li>
         <strong>Read the results</strong>

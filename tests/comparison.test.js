@@ -2,7 +2,9 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {compare,percent} from '../lib/engine.js'
 import {makeComparison,suggestions,formatValue,dailyPair,validPair,remember,surprise} from '../lib/comparison.js'
-import {initial,decodePair} from '../lib/selection.js'
+import {decodePair} from '../lib/selection.js'
+
+const initial=decodePair('?from=PH&to=MN')
 
 test('completion options bracket the Philippines into Japan and preserve source colors',()=>{
   const pair={...initial,target:'JP'}

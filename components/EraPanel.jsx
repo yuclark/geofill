@@ -45,6 +45,24 @@ function drawVesselShape(ctx, shape, rect, fill, time, source, comparison, progr
   ctx.restore()
 }
 
+function EmpireOutline({shape, color}) {
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!shape) return
+    const ctx = ref.current.getContext('2d')
+    const {x, y, w, h} = shape.box
+    const scale = Math.min(108 / w, 78 / h)
+    ctx.resetTransform()
+    ctx.clearRect(0, 0, 108, 78)
+    ctx.translate(54, 39)
+    ctx.scale(scale, scale)
+    ctx.translate(-x - w / 2, -y - h / 2)
+    ctx.fillStyle = color
+    ctx.fill(shape.path, 'evenodd')
+  }, [shape, color])
+  return <canvas ref={ref} width="108" height="78" className="era-outline" aria-hidden="true"/>
+}
+
 function EraVesselCanvas({shape, comparison, progress, source, reduced, label}) {
   const canvasRef = useRef(null)
   const drawRef = useRef(null)
@@ -376,11 +394,11 @@ export default function EmpiresExplorer({
       <div className="era-main">
         <div className="era-toolbar paper">
           <div className="era-slot">
-            <span className="era-slot-tag" style={{'--dot': empire.color}}>
-              {intoCountry ? 'Pouring from' : 'Filling into'}
+            <span className="era-slot-tag">
+              {intoCountry ? 'Pour from' : 'Fill into'}
             </span>
             <div className="era-empire-pill">
-              <span className="era-swatch" style={{'--era-swatch': empire.color}} aria-hidden="true"/>
+              <EmpireOutline shape={shapes.empire} color={empire.color}/>
               <div>
                 <b>{empire.name}</b>
                 <small>{empire.span} · Peak {empire.peakLabel}</small>
@@ -400,8 +418,8 @@ export default function EmpiresExplorer({
           </button>
 
           <div className="era-slot era-country-slot" ref={pickerRef}>
-            <span className="era-slot-tag" style={{'--dot': intoCountry ? '#e75d29' : '#2462ed'}}>
-              {intoCountry ? 'Filling into' : 'Pouring from'}
+            <span className="era-slot-tag">
+              {intoCountry ? 'Fill into' : 'Pour from'}
             </span>
             <button
               type="button"
