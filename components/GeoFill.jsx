@@ -1,7 +1,7 @@
 'use client'
 
 import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react'
-import {Map as MapIcon, Shapes,LayoutGrid,GitBranch,Crown,Trophy,Share2,Settings2,History,Bookmark,BookOpen,ChevronDown,Plus,Shuffle,ArrowDownUp,RotateCcw,Pause,Play,Minimize2,Expand,Layers,ArrowRightLeft,X,PanelLeftOpen,Eraser,Wand2} from 'lucide-react'
+import {Map as MapIcon, Shapes,LayoutGrid,GitBranch,Crown,Trophy,Share2,Settings2,History,Bookmark,BookOpen,ChevronDown,Plus,Shuffle,ArrowDownUp,RotateCcw,Pause,Play,Minimize2,Expand,Layers,ArrowRightLeft,X,PanelLeftOpen,Eraser,Blocks} from 'lucide-react'
 import {byId} from '../lib/areas'
 import {percent,ratioText} from '../lib/engine'
 import {loadAtlas} from '../lib/liquid'
@@ -233,7 +233,7 @@ export default function GeoFill({bundledAtlas,logo='/icon.svg',reliefUrl='/relie
       <div className="slot-head"><span>{from?'Pour from':'Fill into'}</span>
         {from
           ?<button className="add" aria-label="Combine countries" onClick={()=>show('add')} title="Combine countries"><Plus size={15}/>{ids.length>1?'Edit':'Combine'}</button>
-          :hasTarget&&<button className="add" aria-label="Fill destination automatically" onClick={()=>show('solver')} title="Auto-solve countries to match this destination"><Wand2 size={14}/>Auto-fill</button>}
+          :hasTarget&&<button className="add" aria-label="Fill destination automatically" onClick={()=>show('solver')} title="Auto-solve countries to match this destination"><Blocks size={14}/>Auto-fill</button>}
       </div>
       <button className={'picker'+(filled?'':' empty')} onClick={()=>show(from?'from':'to')} aria-label={(from?'Source country, ':'Destination country, ')+title}>
         {filled?<Flag id={id}/>:<span className="flag flag-empty" aria-hidden="true">+</span>}
