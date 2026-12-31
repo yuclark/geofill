@@ -1,6 +1,6 @@
 # GeoFill
 
-[Open the atlas](https://geofill-two.vercel.app) ? [Browse comparisons](https://geofill-two.vercel.app/compare) ? [Explore lessons](https://geofill-two.vercel.app/learn)
+[Open the atlas](https://geofill-two.vercel.app) · [Browse comparisons](https://geofill-two.vercel.app/compare) · [Explore lessons](https://geofill-two.vercel.app/learn)
 
 How much of Spain would Belgium fill? GeoFill lets you pour one country's area into another, then try fitting the same country inside with its borders intact.
 
@@ -10,7 +10,7 @@ How much of Spain would Belgium fill? GeoFill lets you pour one country's area i
 2. Leave **Total area** selected and watch the fill. Belgium covers about **6%** of Spain's area. Drag the playback slider to inspect the pour.
 3. Select **Swap countries**. Spain fills Belgium more than 16 times. Open **Compare** to see the full copies and the fraction left over.
 
-The GeoFill logo takes you back to the map and keeps your comparison. **Clear** empties both selectors. To revisit the tour, open **Explorer settings** ? **How GeoFill works** ? **Replay quick tour**.
+The GeoFill logo takes you back to the map and keeps your comparison. **Clear** empties both selectors. To revisit the tour, open **Explorer settings** → **How GeoFill works** → **Replay quick tour**.
 
 [![Example showing the Philippines filling 19.18% of Mongolia on the equal-area map](docs/atlas.png)](https://geofill-two.vercel.app/?from=PH&to=MN)
 
@@ -18,8 +18,8 @@ The GeoFill logo takes you back to the map and keeps your comparison. **Clear** 
 
 Open **Pack** with Belgium and Spain still selected. **How to pack** opens a guide inside the view, even before you choose countries.
 
-- Start with **Fixed (0?)**. Each copy stays upright and must fit inside the larger outline without overlapping another copy.
-- Try **Right angles (90?)** and **Free spin (30?)**. Changing the allowed angles can help a copy fit along a coastline.
+- Start with **Right angles (90°)**. Each copy can rotate in quarter turns and must fit inside the larger outline without overlapping another copy.
+- Try **Fixed (0°)** to keep north up and **Free spin (30°)** for finer turns. Changing the allowed angles can help a copy fit along a coastline.
 - Compare **Rigid puzzle fit** with **Liquid area**. The first counts the copies the search placed. The second divides the larger area by the smaller one. **Liquid overlay** shows the share covered by the placed copies.
 
 The search can leave usable gaps. Treat the count as a fit GeoFill found, without assuming it is the best possible arrangement.
