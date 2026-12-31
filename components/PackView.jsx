@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Play, Pause, RotateCcw, Droplets, Compass, RotateCw, Lock, Map as MapIcon, ArrowLeftRight } from 'lucide-react'
+import { Play, Pause, RotateCcw, Droplets, Compass, RotateCw, Lock, Map as MapIcon, ArrowLeftRight, ChevronDown } from 'lucide-react'
 import { byId } from '../lib/areas'
 import { bounds, clamp, measure, number, percent, ratioText } from '../lib/engine'
 import { fit } from '../lib/liquid'
@@ -118,6 +118,7 @@ export default function PackView({ atlas, ids = [], target, metric = 'total', re
   )
 
   const [rotMode, setRotMode] = useState('right')
+  const [guideOpen, setGuideOpen] = useState(false)
   const [showLiquid, setShowLiquid] = useState(false)
   const [animating, setAnimating] = useState(false)
   const [animProgress, setAnimProgress] = useState(1) // 0..placements.length
@@ -421,14 +422,43 @@ export default function PackView({ atlas, ids = [], target, metric = 'total', re
     setAnimating(true)
   }
 
+  const guideToggle = (
+    <button type="button" className="pack-guide-toggle" aria-expanded={guideOpen}
+      aria-controls="pack-guide" onClick={() => setGuideOpen(open => !open)}>
+      How to pack <ChevronDown aria-hidden="true" />
+    </button>
+  )
+  const guide = (
+    <ol id="pack-guide" className="pack-guide" hidden={!guideOpen}>
+      <li>
+        <strong>Choose two countries</strong>
+        Try Belgium under <b>Pour from</b> and Spain under <b>Fill into</b>.
+        Pack fits whole copies of the smaller outline inside the larger one without overlaps.
+      </li>
+      <li>
+        <strong>Try a rotation</strong>
+        Start at <b>0°</b> to keep north up. Try <b>90°</b> for quarter turns,
+        then <b>30°</b> for finer turns. Compare the counts after each change.
+      </li>
+      <li>
+        <strong>Read the results</strong>
+        <b>Rigid puzzle fit</b> counts whole copies found. <b>Liquid area</b> compares areas alone.
+        Turn on <b>Liquid overlay</b> to see how much of the larger country the copies cover.
+        That percentage is <b>Packing efficiency</b>.
+      </li>
+    </ol>
+  )
+
   if (!hasValidPair || !packed) {
     return (
       <section ref={rootRef} className="pack-view pack-empty" aria-label="True geometric packing">
         <div className="pack-empty-card paper">
           <h2>Select two countries to pack</h2>
           <p>
-            Pick a source and destination country to see how many rigid, non-overlapping copies actually fit inside—compared to liquid area.
+            Pick a country in each field to see how many copies of the smaller country fit inside the larger one.
           </p>
+          {guideToggle}
+          {guide}
           {onOpenMap && (
             <button type="button" className="primary" onClick={onOpenMap}>
               <MapIcon size={16} />
@@ -482,7 +512,9 @@ export default function PackView({ atlas, ids = [], target, metric = 'total', re
                 Auto-swapped
               </span>
             )}
+            {guideToggle}
           </div>
+          {guide}
 
           <div className="pack-controls">
             <div className="pack-rotations" role="group" aria-label="Rotation mode">
